@@ -1,0 +1,72 @@
+name: update-dashboard
+
+on:
+  schedule:
+    - cron: "30 0 * * *" # 08:30 Asia/Shanghai daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: update-dashboard
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: |-
+            https://www.googleapis.com/auth/analytics.readonly
+            https://www.googleapis.com/auth/webmasters.readonly
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build page from GA4 + GSC
+        env:
+          GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          GA4_PROPERTY_ID: ${{ secrets.GA4_PROPERTY_ID }}
+          GSC_SITE: ${{ secrets.GSC_SITE }}
+        run: node build.mjs
+
+      - name: Encrypt page
+        env:
+          STATICRYPT_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
+        run: >-
+          npx --yes staticrypt dist/index.html
+          --directory encrypted-out
+          --template-title "数据监控台"
+          --template-instructions "请输入访问密码"
+          --template-placeholder "密码"
+          --template-button "打开"
+          --template-error "密码不正确"
+          --template-remember "记住密码"
+          --template-color-primary "#e8762c"
+          --template-color-secondary "#faf7f2"
+          --remember 30
+          --short
+
+      - name: Publish encrypted page only
+        run: |
+          cp encrypted-out/index.html index.html
+          rm -rf dist encrypted-out
+          git config user.name "dashboard-bot"
+          git config user.email "dashboard-bot@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
+            git commit -m "auto update dashboard"
+            git push
+          fi
