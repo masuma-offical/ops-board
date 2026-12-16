@@ -8,6 +8,11 @@ const MOCK = process.env.MOCK === "1";
 const TOKEN = process.env.GOOGLE_ACCESS_TOKEN;
 const GA4_PROPERTY = process.env.GA4_PROPERTY_ID;
 const GSC_SITE = process.env.GSC_SITE; // e.g. sc-domain:example.com
+// Manual weekly snapshot (外贸侠 keyword counts), stored as a repo secret
+// so no plaintext data lands in this public repo. JSON shape:
+// {"waimaoxia":{"date":"2026-12-16","global":12345,"us":6789}}
+let MANUAL = {};
+try { MANUAL = JSON.parse(process.env.MANUAL_SNAPSHOT || "{}"); } catch { MANUAL = {}; }
 
 const fmt = (n) => Math.round(Number(n) || 0).toLocaleString("en-US");
 const esc = (s) =>
@@ -143,6 +148,15 @@ function render(d) {
     `<tr><td>${esc(p.page)}</td><td>${fmt(p.sessions)}</td><td>${fmt(p.users)}</td></tr>`,
   ).join("");
   const today = new Date().toLocaleDateString("zh-CN", { timeZone: "Asia/Shanghai" });
+  const wx = MANUAL.waimaoxia;
+  const wxPanel = wx
+    ? `<div class="panel"><h2>外贸侠关键词数（SEMrush）</h2>
+<div class="cards" style="grid-template-columns:repeat(2,1fr);margin-bottom:0">
+<div class="card"><div class="label">全球关键词数</div><div class="num">${fmt(wx.global)}</div></div>
+<div class="card"><div class="label">美国关键词数</div><div class="num">${fmt(wx.us)}</div></div></div>
+<p class="note" style="margin-top:10px">数据日期：${esc(wx.date)} · 每周三手动同步</p></div>`
+    : `<div class="panel"><h2>外贸侠关键词数（SEMrush）</h2>
+<p class="note">待首次同步：每周三周报时更新全球 / 美国关键词数。</p></div>`;
 
   return `<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
@@ -182,8 +196,9 @@ footer{color:#b3a99c;font-size:12px;text-align:center;margin-top:8px}
 <div class="twrap"><table><tr><th>关键词</th><th>点击</th><th>曝光</th><th>点击率</th><th>平均排名</th></tr>${qrows}</table></div></div>
 <div class="panel"><h2>GA4 Organic 落地页 Top 8（按访问次数）</h2>
 <div class="twrap"><table><tr><th>落地页</th><th>访问次数</th><th>有效访问次数</th></tr>${prows}</table></div></div>
+${wxPanel}
 <div class="panel"><h2>待接入</h2>
-<p class="note">阿里国际站询盘 / 流量、外贸侠关键词数：手动快照，周更同步到本页。</p></div>
+<p class="note">阿里国际站询盘 / 流量：手动快照，周更同步到本页。</p></div>
 <footer>数据来源：Google Search Console / GA4（Organic Search）· GSC 数据延迟约 2 天</footer>
 </div></body></html>`;
 }
