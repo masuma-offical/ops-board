@@ -38,6 +38,7 @@ jobs:
           GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           GA4_PROPERTY_ID: ${{ secrets.GA4_PROPERTY_ID }}
           GSC_SITE: ${{ secrets.GSC_SITE }}
+          MANUAL_SNAPSHOT: ${{ secrets.MANUAL_SNAPSHOT }}
         run: node build.mjs
 
       - name: Encrypt page
