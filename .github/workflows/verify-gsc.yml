@@ -1,0 +1,60 @@
+name: verify-gsc-once
+
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: "get-token or verify"
+        required: true
+        type: choice
+        options:
+          - get-token
+          - verify
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: |-
+            https://www.googleapis.com/auth/siteverification.verify_only
+            https://www.googleapis.com/auth/webmasters
+
+      - name: Get DNS TXT token
+        if: inputs.step == 'get-token'
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          curl -sS --fail-with-body -X POST \
+            "https://www.googleapis.com/siteVerification/v1/token" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"site":{"type":"INET_DOMAIN","identifier":"masuma.com"},"verificationMethod":"DNS_TXT"}'
+
+      - name: Verify ownership and register site
+        if: inputs.step == 'verify'
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          curl -sS --fail-with-body -X POST \
+            "https://www.googleapis.com/siteVerification/v1/webResource?verificationMethod=DNS_TXT" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"site":{"type":"INET_DOMAIN","identifier":"masuma.com"}}'
+          echo
+          curl -sS --fail-with-body -X PUT \
+            "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Amasuma.com" \
+            -H "Authorization: Bearer $TOKEN"
+          echo "sites.add done"
+          curl -sS --fail-with-body \
+            "https://www.googleapis.com/webmasters/v3/sites" \
+            -H "Authorization: Bearer $TOKEN"
