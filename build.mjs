@@ -880,6 +880,7 @@ function showSection(id){
     x.classList.toggle("active",x.getAttribute("href")==="#"+id);
   });
   window.scrollTo(0,0);
+  if(history.replaceState)history.replaceState(null,"","#"+id);
 }
 navLinks.forEach(function(a){
   a.addEventListener("click",function(e){
@@ -888,7 +889,7 @@ navLinks.forEach(function(a){
     showSection(id);
   });
 });
-showSection("inquiries");
+showSection(SECTIONS.indexOf(location.hash.slice(1))>=0?location.hash.slice(1):"inquiries");
 renderRange(28);
 </script>
 </body></html>`;
