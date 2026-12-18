@@ -12,7 +12,8 @@ const GSC_SITE = process.env.GSC_SITE; // e.g. sc-domain:example.com
 // Manual snapshot, stored as a repo secret so no plaintext data lands in
 // this public repo. JSON shape:
 // {"waimaoxia":{"date":"2026-12-16","global":866,"us":341,
-//               "prevGlobal":750,"prevUs":294},
+//               "prevGlobal":750,"prevUs":294,
+//               "history":[{"month":"2026-04","global":282,"us":54}]},
 //  "geo":{"date":"2026-12-10","totalWords":1744,"platforms":6,
 //         "articles":319,"published":1053,
 //         "history":[{"date":"2026-12-09","totalWords":1700}]},
@@ -40,8 +41,9 @@ function shanghaiToday() {
   return new Date(Date.UTC(+p.year, +p.month - 1, +p.day));
 }
 const END = new Date(shanghaiToday().getTime() - 2 * DAY);
-const DAYS = 480; // ~16 months, GSC retention limit
-const START480 = new Date(END.getTime() - (DAYS - 1) * DAY);
+const DATA_START = new Date(Date.UTC(2026, 3, 1)); // Lin: data from 2026-04
+const START480 = DATA_START;
+const DAYS = Math.floor((END.getTime() - DATA_START.getTime()) / DAY) + 1;
 const START28 = new Date(END.getTime() - 27 * DAY);
 const DATES480 = Array.from({ length: DAYS }, (_, i) => iso(new Date(START480.getTime() + i * DAY)));
 // range -> [curStart, curEnd, prevStart, prevEnd]
@@ -151,7 +153,7 @@ function mockData() {
   const sum = (arr, n, back = 0) =>
     arr.slice(DAYS - back - n, DAYS - back).reduce((a, b) => a + b, 0);
   const totals = {};
-  for (const n of [7, 28, 90, 180, 365]) {
+  for (const n of [28, 90, 180]) {
     totals[n] = {
       cur: {
         clicks: sum(clicks, n), impressions: sum(impressions, n),
@@ -165,6 +167,24 @@ function mockData() {
       },
     };
   }
+  const idxOf = (isoDate) => DATES480.indexOf(isoDate);
+  const mStartIso = (off) => iso(new Date(Date.UTC(END.getUTCFullYear(), END.getUTCMonth() - off, 1)));
+  const mEndIso = (off) => iso(new Date(Date.UTC(END.getUTCFullYear(), END.getUTCMonth() - off + 1, 0)));
+  const sliceTotals = (a, b) => {
+    const i0 = idxOf(a), i1 = idxOf(b);
+    const sm = (arr) => arr.slice(i0, i1 + 1).reduce((x, y) => x + y, 0);
+    return { clicks: sm(clicks), impressions: sm(impressions),
+             sessions: sm(sessions), users: Math.round(sm(users) * 0.84) };
+  };
+  totals.lastMonth = { cur: sliceTotals(mStartIso(1), mEndIso(1)),
+    prev: sliceTotals(mStartIso(2), mEndIso(2)),
+    start: mStartIso(1), end: mEndIso(1), prevStart: mStartIso(2), prevEnd: mEndIso(2) };
+  const mtdPrevEnd = iso(new Date(Math.min(
+    new Date(mEndIso(1) + "T00:00:00Z").getTime(),
+    Date.UTC(END.getUTCFullYear(), END.getUTCMonth() - 1, END.getUTCDate()))));
+  totals.monthToDate = { cur: sliceTotals(mStartIso(0), iso(END)),
+    prev: sliceTotals(mStartIso(1), mtdPrevEnd),
+    start: mStartIso(0), end: iso(END), prevStart: mStartIso(1), prevEnd: mtdPrevEnd };
   const kw = [
     "ball joint", "ignition coil", "brake pads", "shock absorber", "cv joint",
     "valve cover gasket", "oil filter", "spark plug", "control arm", "tie rod end",
@@ -193,7 +213,7 @@ function mockData() {
 async function collect() {
   if (MOCK) return mockData();
   if (!TOKEN || !GA4_PROPERTY || !GSC_SITE) throw new Error("missing env");
-  const ranges = [7, 28, 90, 180, 365];
+  const ranges = [28, 90, 180];
   const jobs = [
     gscQuery(iso(START480), iso(END), ["date"], 500),
     ga4Daily(iso(START480), iso(END)),
@@ -204,6 +224,32 @@ async function collect() {
     const [cs, ce, ps, pe] = rangeDates(n);
     jobs.push(gscTotal(cs, ce), gscTotal(ps, pe), ga4Total(cs, ce), ga4Total(ps, pe));
   }
+  // 有效访问按整月查询（去重），与月报口径一致；按天相加会重复计人
+  const monthJobs = [];
+  for (let dt = new Date(Date.UTC(2026, 3, 1));
+       dt < new Date(Date.UTC(END.getUTCFullYear(), END.getUTCMonth(), 1));
+       dt = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 1))) {
+    const mStart = iso(dt);
+    const mEnd = iso(new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)));
+    monthJobs.push(ga4Total(mStart, mEnd).then((t) => [mStart.slice(0, 7), t.users]));
+  }
+  const monthlyUsers = Object.fromEntries(await Promise.all(monthJobs));
+  // 上个月 / 本月至今预设：整段查询，口径与 GA4 选日期对比一致
+  const mStart = (off) => new Date(Date.UTC(END.getUTCFullYear(), END.getUTCMonth() - off, 1));
+  const mEnd = (off) => new Date(Date.UTC(END.getUTCFullYear(), END.getUTCMonth() - off + 1, 0));
+  const presetRanges = {
+    lastMonth: [iso(mStart(1)), iso(mEnd(1)), iso(mStart(2)), iso(mEnd(2))],
+    monthToDate: [iso(mStart(0)), iso(END), iso(mStart(1)),
+      iso(new Date(Math.min(mEnd(1).getTime(),
+        Date.UTC(END.getUTCFullYear(), END.getUTCMonth() - 1, END.getUTCDate()))))],
+  };
+  const presetTotals = {};
+  await Promise.all(Object.entries(presetRanges).map(async ([k, [cs, ce, ps, pe]]) => {
+    const [gCur, gPrev, aCur, aPrev] = await Promise.all(
+      [gscTotal(cs, ce), gscTotal(ps, pe), ga4Total(cs, ce), ga4Total(ps, pe)]);
+    presetTotals[k] = { cur: { ...gCur, ...aCur }, prev: { ...gPrev, ...aPrev },
+      start: cs, end: ce, prevStart: ps, prevEnd: pe };
+  }));
   const res = await Promise.all(jobs);
   const [gscDailyRows, ga4DailyMap, queries, pages] = res;
   const gscMap = {};
@@ -216,13 +262,14 @@ async function collect() {
       prev: { ...gPrev, ...aPrev },
     };
   });
+  Object.assign(totals, presetTotals);
   return {
     dates: DATES480,
     clicks: DATES480.map((d) => Math.round(gscMap[d]?.clicks ?? 0)),
     impressions: DATES480.map((d) => Math.round(gscMap[d]?.impressions ?? 0)),
     sessions: DATES480.map((d) => ga4DailyMap[d]?.sessions ?? 0),
     users: DATES480.map((d) => ga4DailyMap[d]?.users ?? 0),
-    totals, queries, pages, mock: false,
+    totals, queries, pages, monthlyUsers, mock: false,
   };
 }
 
@@ -294,8 +341,41 @@ function sparkLine(items, color) {
   });
   return s + "</svg>";
 }
+function kwHistoryChart(history) {
+  // history: [{month:"2026-04",global,us}] monthly keyword counts
+  if (!history || history.length < 2) return "";
+  history = history.slice(-LINE_MONTHS);
+  const W = 920, H = 280, pl = 96, pr = 36, pt = 30, pb = 36;
+  const max = Math.max(...history.map((x) => Math.max(Number(x.global) || 0, Number(x.us) || 0))) * 1.15 || 1;
+  const X = (k) => pl + (W - pl - pr) * k / (history.length - 1);
+  const Y = (v) => pt + (H - pt - pb) * (1 - v / max);
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
+  for (let i = 0; i <= 3; i++) {
+    const v = max * i / 3, y = Y(v);
+    s += `<line x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}" stroke="#f0ece3"/>` +
+      `<text x="${pl - 8}" y="${y + 5}" font-size="13" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
+  }
+  for (const [field, color, name] of [["global", "#f07818", "全球"], ["us", "#2563eb", "英语市场"]]) {
+    const pts = history.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(Number(x[field]) || 0).toFixed(1)}`).join(" ");
+    s += `<path d="${pts}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    history.forEach((x, i) => {
+      const v = Number(x[field]) || 0;
+      s += `<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="${color}"><title>${esc(x.month)} ${name} ${fmt(v)} 个</title></circle>` +
+        `<text x="${X(i) + (i === 0 ? 24 : 0)}" y="${Y(v) - 10}" font-size="13" font-weight="700" fill="${color}" text-anchor="middle">${fmt(v)}</text>`;
+    });
+  }
+  history.forEach((x, i) => {
+    const m = Number(String(x.month).slice(5, 7));
+    s += `<text x="${X(i)}" y="${H - 10}" font-size="13" fill="#5b636f" text-anchor="middle">${m}月</text>`;
+  });
+  return s + "</svg>";
+}
 const money = (n) => "$" + (Number(n) || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
 const money2 = (n) => "$" + (Number(n) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// 图表滚动窗口标准（Lin 2026-12-18 定）：柱状图最近 8 个月、折线图最近 12 个月、
+// 历史表格最近 12 行；更早的数据不在图/表上显示，但保留在数据里可查。
+const BAR_MONTHS = 8, LINE_MONTHS = 12, TABLE_ROWS = 12;
 
 // ---- render (boss-friendly: four sections, plain labels, big numbers) ----
 function render(d) {
@@ -304,7 +384,14 @@ function render(d) {
     hour: "2-digit", minute: "2-digit", hour12: false,
   }).format(new Date());
   const wx = MANUAL.waimaoxia || (d.mock
-    ? { date: "2026-12-16", global: 866, us: 341, prevGlobal: 750, prevUs: 294 } : null);
+    ? { date: "2026-12-16", global: 998, us: 367, prevGlobal: 750, prevUs: 294,
+        history: [
+          { month: "2026-04", global: 282, us: 54 }, { month: "2026-05", global: 145, us: 28 },
+          { month: "2026-06", global: 166, us: 22 }, { month: "2026-07", global: 189, us: 21 },
+          { month: "2026-08", global: 188, us: 39 }, { month: "2026-09", global: 351, us: 147 },
+          { month: "2026-10", global: 537, us: 244 }, { month: "2026-11", global: 750, us: 294 },
+          { month: "2026-12", global: 998, us: 367 },
+        ] } : null);
   const wxMonth = wx?.date ? Number(String(wx.date).slice(5, 7)) : null;
   const wxPrevMonth = wxMonth ? (wxMonth === 1 ? 12 : wxMonth - 1) : null;
   const wxChange = (cur, prev) => {
@@ -314,12 +401,16 @@ function render(d) {
     return `<span class="${up ? "up" : "down"}">${up ? "↑" : "↓"} ${up ? "+" : ""}${fmt(diff)} 个</span>`;
   };
   const wxCard = `<div class="panel"><h2>关键词排名</h2>
-<div class="hint">官网已上榜谷歌排名关键词总量${wx ? `（${wxMonth} 月最新 vs ${wxPrevMonth} 月）· ${esc(wx.date)} 同步` : " · 每周三周报时同步"}</div>
+<div class="hint">官网已上榜谷歌排名关键词总量${wx ? `（${wxMonth} 月最新 vs ${wxPrevMonth} 月）· ${esc(wx.date)} 同步 · 每周更新一次` : " · 每周更新一次"}</div>
 <div class="twrap"><table class="report-table">
 <tr><th>范围</th><th>${wxMonth ? wxMonth + " 月最新" : "最新"}</th><th>${wxPrevMonth ? wxPrevMonth + " 月" : "上月"}</th><th>变化</th></tr>
 <tr><td>全球</td><td>${wx ? fmt(wx.global) + " 个" : "待同步"}</td><td>${wx?.prevGlobal != null ? fmt(wx.prevGlobal) + " 个" : "—"}</td><td>${wx ? wxChange(wx.global, wx.prevGlobal) : "—"}</td></tr>
 <tr><td>英语市场</td><td>${wx ? fmt(wx.us) + " 个" : "待同步"}</td><td>${wx?.prevUs != null ? fmt(wx.prevUs) + " 个" : "—"}</td><td>${wx ? wxChange(wx.us, wx.prevUs) : "—"}</td></tr>
-</table></div></div>`;
+</table></div>
+${wx?.history?.length >= 2 ? `<h3 class="qchart-title">关键词数历史（最近 12 个月）</h3>
+<div class="legend"><span><i style="background:#f07818"></i>全球</span><span><i style="background:#2563eb"></i>英语市场</span></div>
+${kwHistoryChart(wx.history)}` : ""}
+</div>`;
   // 询盘统计 (workbench template)
   const inq = MANUAL.inquiries || (d.mock ? {
     date: iso(END), today: 15, whatsapp: 9, website: 6, validB: 3,
@@ -373,14 +464,28 @@ ${ads?.monthly?.length
 
   // GEO (报告式指标表)
   const geo = MANUAL.geo || (d.mock ? {
-    date: "2026-12-10", totalWords: 1744, platforms: 6, articles: 319, published: 1053,
-    history: [1402, 1488, 1541, 1605, 1660, 1712, 1744].map((t, i) => ({
-      date: iso(new Date(END.getTime() - (6 - i) * 7 * DAY)), totalWords: t })),
+    date: "2026-12-15", totalWords: 1863, platforms: 6, articles: 331, published: 1089,
+    history: [
+      { label: "2026 年 7 月", value: 101, cumulative: 101 },
+      { label: "2026 年 8 月", value: 446, cumulative: 547 },
+      { label: "2026 年 9 月", value: 607, cumulative: 1154 },
+      { label: "2026 年 10 月", value: 237, cumulative: 1391 },
+      { label: "2026 年 11 月", value: 268, cumulative: 1659 },
+      { label: "2026 年 12 月（截至 15 日）", value: 204, cumulative: 1863 },
+    ],
   } : null);
+  const geoHistory = geo?.history?.length ? `
+<div class="panel"><h2>历史数据</h2>
+<div class="hint">平台月报只有当月新增上词，累计为逐月累加；12 月为平台累计数</div>
+<div class="twrap"><table class="report-table">
+<tr><th>时间</th><th>新增上词</th><th>累计上词</th></tr>
+${[...geo.history].reverse().slice(0, TABLE_ROWS).map((x) => `<tr><td>${esc(x.label)}</td><td>${x.value != null ? `<span class="report-num">${fmt(x.value)}</span> 条` : "—"}</td><td><span class="report-num">${fmt(x.cumulative)}</span> 条</td></tr>`).join("\n")}
+</table></div></div>` : "";
   const geoVal = (v) => v != null ? `<span class="report-num">${fmt(v)}</span>` : "待同步";
   const geoSection = `
-<div class="panel"><h2>GEO 效果报告${geo?.date ? `（数据截至 ${esc(geo.date)}）` : ""}</h2>
-<div class="hint">${geo?.totalWords != null && geo?.platforms != null && geo?.articles != null && geo?.published != null ? `统计周期内，MASUMA 内容累计上词 ${fmt(geo.totalWords)} 条，共覆盖 ${fmt(geo.platforms)} 个主流 AI 平台，创作文章 ${fmt(geo.articles)} 篇、内容发布 ${fmt(geo.published)} 条。` : "每周随周报更新"}</div>
+<div class="panel"><h2>GEO 效果报告</h2>
+<div class="hint">平台批次更新${geo?.date ? ` · 数据截至 ${esc(geo.date)}` : ""}</div>
+<div class="hint">${geo?.totalWords != null && geo?.platforms != null && geo?.articles != null && geo?.published != null ? `统计周期内，MASUMA 内容累计上词 ${fmt(geo.totalWords)} 条，共覆盖 ${fmt(geo.platforms)} 个主流 AI 平台，创作文章 ${fmt(geo.articles)} 篇、内容发布 ${fmt(geo.published)} 条。` : "待同步"}</div>
 <div class="twrap"><table class="report-table">
 <tr><th>指标</th><th>数量</th></tr>
 <tr><td>累计上词（总收录条数）</td><td>${geoVal(geo?.totalWords)}</td></tr>
@@ -388,9 +493,7 @@ ${ads?.monthly?.length
 <tr><td>创作文章</td><td>${geoVal(geo?.articles)}</td></tr>
 <tr><td>内容发布</td><td>${geoVal(geo?.published)}</td></tr>
 </table></div></div>
-${geo?.history?.length >= 2 ? `<div class="panel"><h2>累计上词趋势</h2><div class="hint">按周同步</div>
-${sparkLine(geo.history.map((x) => ({ label: String(x.date).slice(5), value: x.totalWords })), "#7c3aed")}
-</div>` : ""}`;
+${geoHistory}`;
 
   // 官网核心指标：上个完整自然月 vs 上上月（每日数据按月求和）
   const monthKey = (offset) => {
@@ -399,11 +502,14 @@ ${sparkLine(geo.history.map((x) => ({ label: String(x.date).slice(5), value: x.t
   };
   const lastM = monthKey(1), prevM = monthKey(2);
   const monthSum = (arr, key) => d.dates.reduce((a, dt, i) => dt.startsWith(key) ? a + (arr[i] || 0) : a, 0);
+  const monthlyUsers = d.monthlyUsers || {};
+  const monthUsers = (key) => monthlyUsers[key] ?? monthSum(d.users, key);
   const coreRows = [
     ["点击次数", d.clicks], ["曝光次数", d.impressions],
     ["访问次数", d.sessions], ["有效访问次数", d.users],
   ].map(([label, arr]) => {
-    const cur = monthSum(arr, lastM.key), prev = monthSum(arr, prevM.key);
+    const cur = label === "有效访问次数" ? monthUsers(lastM.key) : monthSum(arr, lastM.key);
+    const prev = label === "有效访问次数" ? monthUsers(prevM.key) : monthSum(arr, prevM.key);
     const pctv = prev ? (cur - prev) / prev * 100 : null;
     const delta = pctv === null ? "—"
       : `<span class="${pctv >= 0 ? "up" : "down"}">${pctv >= 0 ? "↑" : "↓"} ${pctv >= 0 ? "+" : ""}${pctv.toFixed(1)}%</span>`;
@@ -416,62 +522,48 @@ ${sparkLine(geo.history.map((x) => ({ label: String(x.date).slice(5), value: x.t
 ${coreRows}
 </table></div></div>`;
 
-  // 季度对比：最近完整季度 vs 上一季度（按自然月求和）
-  const qStart = Math.floor(END.getUTCMonth() / 3) * 3; // 本季度首月(0-based)
-  const qMonth = (idx) => {
-    const dt = new Date(Date.UTC(END.getUTCFullYear(), idx, 1));
-    return { key: iso(dt).slice(0, 7), m: dt.getUTCMonth() + 1, y: dt.getUTCFullYear() };
-  };
-  const recentQ = [qStart - 3, qStart - 2, qStart - 1].map(qMonth);
-  const prevQ = [qStart - 6, qStart - 5, qStart - 4].map(qMonth);
-  const qLabel = (q) => (q[0].y === END.getUTCFullYear() ? "" : q[0].y + "年") + q[0].m + "-" + q[2].m + "月";
-  const recentLabel = qLabel(recentQ), prevLabel = qLabel(prevQ);
-  const qSum = (arr, q) => q.reduce((a, m) => a + monthSum(arr, m.key), 0);
-  const qRows = [
-    ["总曝光次数", d.impressions], ["访问次数", d.sessions],
-    ["有效访问次数", d.users], ["总点击次数", d.clicks],
-  ].map(([label, arr]) => {
-    const cur = qSum(arr, recentQ), prev = qSum(arr, prevQ);
-    const max = Math.max(cur, prev) || 1;
-    const pctv = prev ? (cur - prev) / prev * 100 : null;
-    const pctTxt = pctv === null ? "" :
-      ` <span class="${pctv >= 0 ? "up" : "down"}">(${pctv >= 0 ? "↑ +" : "↓ "}${pctv.toFixed(2)}%)</span>`;
-    return `<div class="qrow"><div class="qlabel">${label}</div><div class="qbars">
-<div class="qbar-line"><div class="qbar grey" style="width:${(prev / max * 62).toFixed(1)}%"></div><span class="qval">${fmt(prev)}</span></div>
-<div class="qbar-line"><div class="qbar orange" style="width:${(cur / max * 62).toFixed(1)}%"></div><span class="qval"><b>${fmt(cur)}</b>${pctTxt}</span></div>
-</div></div>`;
-  }).join("");
-  // 近6个完整自然月点击柱状（左3灰=上一季度，右3橙=最近季度）
-  const sixMonths = [...prevQ, ...recentQ].map((m) => ({ ...m, v: monthSum(d.clicks, m.key) }));
-  const qChart = (() => {
-    const W = 920, H = 300, pl = 56, pr = 16, pt = 44, pb = 38;
-    const max = Math.max(...sixMonths.map((x) => x.v)) * 1.18 || 1;
-    const bw = (W - pl - pr) / 6;
+  // 每月数据：2026年4月起至上个完整自然月（每日数据按自然月求和）
+  const monthCount = (END.getUTCFullYear() - 2026) * 12 + END.getUTCMonth() - 3;
+  const months12 = Array.from({ length: monthCount }, (_, i) => {
+    const mk = monthKey(monthCount - i);
+    const dt = new Date(Date.UTC(END.getUTCFullYear(), END.getUTCMonth() - (monthCount - i), 1));
+    return {
+      ...mk, y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1,
+      clicks: monthSum(d.clicks, mk.key),
+      impressions: monthSum(d.impressions, mk.key),
+      sessions: monthSum(d.sessions, mk.key),
+      users: monthUsers(mk.key),
+    };
+  });
+  const monthsBar = months12.slice(-BAR_MONTHS);
+  const monthChart = (field, label, color) => {
+    const W = 920, H = 300, pl = 76, pr = 16, pt = 36, pb = 38;
+    const max = Math.max(...monthsBar.map((x) => x[field])) * 1.18 || 1;
+    const bw = (W - pl - pr) / monthsBar.length;
     let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
     for (let i = 0; i <= 4; i++) {
       const v = max * i / 4, y = pt + (H - pt - pb) * (1 - i / 4);
       s += `<line x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}" stroke="#f0ece3"/>` +
         `<text x="${pl - 8}" y="${y + 5}" font-size="13" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
     }
-    const midX = pl + bw * 3;
-    s += `<line x1="${midX}" y1="${pt - 8}" x2="${midX}" y2="${H - pb}" stroke="#c3c9d2" stroke-dasharray="5 5"/>`;
-    s += `<text x="${pl + bw * 1.5}" y="${pt - 18}" font-size="15" fill="#8a929f" text-anchor="middle">&lt;- ${prevLabel}</text>`;
-    s += `<text x="${pl + bw * 4.5}" y="${pt - 18}" font-size="15" font-weight="700" fill="#f07818" text-anchor="middle">${recentLabel} -&gt;</text>`;
-    sixMonths.forEach((x, i) => {
-      const h = (H - pt - pb) * x.v / max;
-      const bx = pl + i * bw + bw * 0.24, by = H - pb - h;
-      s += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(bw * 0.52).toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${i < 3 ? "#9aa2ae" : "#f07818"}"><title>${x.key} 点击 ${fmt(x.v)}</title></rect>` +
-        `<text x="${(bx + bw * 0.26).toFixed(1)}" y="${(by - 8).toFixed(1)}" font-size="15" font-weight="700" fill="${i < 3 ? "#5b636f" : "#f07818"}" text-anchor="middle">${fmt(x.v)}</text>` +
-        `<text x="${(bx + bw * 0.26).toFixed(1)}" y="${H - 12}" font-size="14" fill="#5b636f" text-anchor="middle">${x.m}月</text>`;
+    monthsBar.forEach((x, i) => {
+      const h = (H - pt - pb) * x[field] / max;
+      const bx = pl + i * bw + bw * 0.22, by = H - pb - h;
+      const lab = (i === 0 || x.m === 1) ? x.y + "年" + x.m + "月" : x.m + "月";
+      s += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(bw * 0.56).toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${color}"><title>${x.key} ${label} ${fmt(x[field])}</title></rect>` +
+        `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${(by - 8).toFixed(1)}" font-size="14" font-weight="700" fill="${color}" text-anchor="middle">${fmt(x[field])}</text>` +
+        `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${H - 12}" font-size="13" fill="#5b636f" text-anchor="middle">${lab}</text>`;
     });
     return s + "</svg>";
-  })();
-  const quarterPanel = `<div class="panel"><h2>季度对比（${recentLabel} vs ${prevLabel}）</h2>
-<div class="hint">最近完整季度与上一季度 · 按自然月汇总</div>
-<div class="legend"><span><i style="background:#9aa2ae;height:12px;width:12px;border-radius:3px"></i>${prevLabel} 数据</span><span><i style="background:#f07818;height:12px;width:12px;border-radius:3px"></i>${recentLabel} 数据</span></div>
-${qRows}
-<h3 class="qchart-title">每月点击次数</h3>
-${qChart}
+  };
+  const monthlyPanel = `<div class="panel"><h2>每月数据</h2>
+<div class="range" id="monthly-toggle" style="margin:14px 0 6px;width:fit-content">
+<button data-monthly="impressions" class="active">曝光次数</button><button data-monthly="clicks">点击次数</button><button data-monthly="sessions">访问次数</button><button data-monthly="users">有效访问次数</button>
+</div>
+<div id="monthly-impressions">${monthChart("impressions", "曝光", "#f07818")}</div>
+<div id="monthly-clicks" style="display:none">${monthChart("clicks", "点击", "#f07818")}</div>
+<div id="monthly-sessions" style="display:none">${monthChart("sessions", "访问", "#f07818")}</div>
+<div id="monthly-users" style="display:none">${monthChart("users", "有效访问", "#f07818")}</div>
 </div>`;
 
   const qrows = d.queries.map((q, i) =>
@@ -491,109 +583,122 @@ ${qChart}
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
 <title>MASUMA 数据台</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/900.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f7f5f1;color:#2b2f36;font-size:16px;line-height:1.55}
+body{font-family:-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;background:#faf8f5;color:#26221d;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 .layout{display:flex;min-height:100vh}
-.side{width:196px;flex:0 0 196px;background:#16203a;color:#c7cfdd;position:sticky;top:0;height:100vh;padding:26px 16px;display:flex;flex-direction:column;gap:6px}
-.brand{padding:0 10px 24px}
-.brand .name{font-size:23px;font-weight:800;letter-spacing:.5px;color:#f07818}
-.brand .sub{font-size:13px;color:#8b96ab;margin-top:3px}
-.nav a{display:block;padding:12px;border-radius:10px;font-size:16px}
-.nav a:hover{background:#1f2c4d;color:#fff}
-.nav a.active{background:#f07818;color:#fff;font-weight:600}
-.side .foot{margin-top:auto;padding:10px;font-size:12px;color:#6d7890;line-height:1.7}
-.main{flex:1;min-width:0;max-width:1180px;padding:28px 30px 48px;margin:0 auto;width:100%}
-.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
-.top h1{font-size:24px;font-weight:700}
-.badge{background:#fdf0e2;color:#c25e1a;border:1px solid #f3d9bd;border-radius:999px;padding:3px 12px;font-size:13px}
-.status{margin-left:auto;color:#8a929f;font-size:13px}
-.range-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:22px 0 16px}
-.range-row .period{color:#8a929f;font-size:14px}
-.range{margin-left:auto;display:flex;background:#fff;border:1px solid #e6e1d8;border-radius:999px;padding:4px}
-.range button{border:0;background:transparent;padding:9px 24px;border-radius:999px;font-size:16px;color:#5b636f;cursor:pointer}
-.range button.active{background:#f07818;color:#fff;font-weight:700}
-.custom-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 16px}
-.custom-row label{color:#5b636f;font-size:15px}
-.custom-row input[type=date]{font:inherit;font-size:16px;padding:9px 12px;border:1px solid #e6e1d8;border-radius:10px;background:#fff;color:#2b2f36}
-.custom-row button{border:0;background:#f07818;color:#fff;font-size:16px;font-weight:700;padding:10px 26px;border-radius:999px;cursor:pointer}
-.custom-row .hint2{color:#8a929f;font-size:13px}
+.side{width:208px;flex:0 0 208px;background:#fffdfa;border-right:1px solid #f0e9df;color:#6b6257;position:sticky;top:0;height:100vh;padding:30px 18px;display:flex;flex-direction:column;gap:4px}
+.brand{padding:0 12px 28px}
+.brand .name{font-size:24px;font-weight:800;letter-spacing:2px;color:#e8762c}
+.brand .sub{font-size:13px;color:#a89c8c;margin-top:4px;letter-spacing:4px}
+.nav{display:flex;flex-direction:column;gap:8px}
+.nav a{display:block;padding:12px 14px;border-radius:12px;font-size:16px;color:#6b6257;transition:background .15s,color .15s}
+.nav a:hover{background:#faf3ea;color:#26221d}
+.nav a.active{background:#fdeee0;color:#d96a1e;font-weight:700}
+.side .foot{margin-top:auto;padding:12px;font-size:12px;color:#b3a893;line-height:1.8;border-top:1px solid #f0e9df}
+.main{flex:1;min-width:0;max-width:1120px;padding:34px 36px 56px;margin:0 auto;width:100%}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.top h1{font-size:26px;font-weight:800;letter-spacing:.5px}
+.badge{background:#fdf0e2;color:#c25e1a;border:1px solid #f6ddc2;border-radius:999px;padding:4px 14px;font-size:13px}
+.status{margin-left:auto;color:#a89c8c;font-size:13px}
+.range-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 14px}
+.range-row .period{color:#a89c8c;font-size:14px}
+.range{margin-left:auto;display:flex;background:#f5f0e8;border-radius:999px;padding:4px}
+.range button{border:0;background:transparent;padding:9px 22px;border-radius:999px;font-size:15px;color:#8a7f6f;cursor:pointer;transition:background .15s,color .15s}
+.range button:hover{color:#26221d}
+.range button.active{background:#fff;color:#d96a1e;font-weight:700;box-shadow:0 1px 6px rgba(120,80,40,.14)}
+.custom-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px}
+.custom-row label{color:#8a7f6f;font-size:15px}
+.custom-row input[type=date]{font:inherit;font-size:15px;padding:9px 12px;border:1px solid #ece3d5;border-radius:12px;background:#fff;color:#26221d}
+.custom-row button{border:0;background:#e8762c;color:#fff;font-size:15px;font-weight:700;padding:10px 28px;border-radius:999px;cursor:pointer}
+.custom-row button:hover{background:#d96a1e}
+.custom-row .hint2{color:#b3a893;font-size:13px}
 .custom-row .err{color:#d64545;font-size:14px;font-weight:600}
-.card .note-small{font-size:12px;color:#b3bac4;margin-top:6px}
+.card .note-small{font-size:12px;color:#b3a893;margin-top:6px}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:18px}
-.card{background:#fff;border:1px solid #eae5db;border-radius:18px;padding:24px}
-.card .label{font-size:16px;color:#5b636f;margin-bottom:8px}
-.card .label .src{font-size:12px;color:#b3bac4;margin-left:6px}
-.card .num{font-size:42px;font-weight:800;line-height:1.1}
-.card .delta{font-size:15px;margin-top:10px;color:#8a929f}
+.card{background:#fff;border:1px solid #f0e9df;border-radius:20px;padding:24px;box-shadow:0 2px 14px rgba(120,90,50,.05)}
+.card .label{font-size:15px;color:#8a7f6f;margin-bottom:10px}
+.card .label .src{font-size:12px;color:#c2b6a4;margin-left:6px}
+.card .num{font-size:40px;font-weight:800;line-height:1.1;letter-spacing:-.5px}
+.card .delta{font-size:14px;margin-top:10px;color:#a89c8c}
 .up{color:#1d9e57;font-weight:700}.down{color:#d64545;font-weight:700}
-.panel{background:#fff;border:1px solid #eae5db;border-radius:18px;padding:26px;margin-bottom:18px}
-.panel h2{font-size:20px;font-weight:700;margin-bottom:6px}
-.panel .hint{color:#8a929f;font-size:14px;margin-bottom:14px}
-.legend{display:flex;gap:24px;font-size:15px;color:#5b636f;margin:6px 0 8px;flex-wrap:wrap}
+.group-frame{background:#f6f0e6;border:1px solid #ead9c3;border-radius:24px;padding:18px 18px 2px;margin-bottom:22px}
+.group-frame .panel{margin-bottom:16px}
+.panel{background:#fff;border:1px solid #f0e9df;border-radius:20px;padding:28px;margin-bottom:18px;box-shadow:0 2px 14px rgba(120,90,50,.05)}
+.panel h2{font-size:20px;font-weight:800;margin-bottom:6px;letter-spacing:.3px}
+.panel .hint{color:#a89c8c;font-size:14px;margin-bottom:16px}
+.legend{display:flex;gap:24px;font-size:15px;color:#8a7f6f;margin:6px 0 8px;flex-wrap:wrap}
 .legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:8px}
 .chart{width:100%;height:auto;display:block}
 .mini-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:18px}
 .card.mini .num{font-size:34px}
-.pending-num{color:#c3c9d2;font-size:28px!important;padding:4px 0}
+.pending-num{color:#d8cfbf;font-size:28px!important;padding:4px 0}
 details.panel{padding:0;overflow:hidden}
 details.panel summary{cursor:pointer;list-style:none;padding:22px 26px;font-size:18px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
 details.panel summary::-webkit-details-marker{display:none}
-details.panel summary .arrow{color:#f07818;font-size:15px;font-weight:600}
+details.panel summary .arrow{color:#e8762c;font-size:15px;font-weight:600}
 details.panel[open ] summary .arrow{transform:rotate(180deg)}
 details .body{padding:0 26px 26px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:28px}
 .grid2 h3{font-size:16px;margin-bottom:10px}
 .twrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{color:#8a929f;font-weight:500;text-align:right;padding:8px 6px;border-bottom:1px solid #eae5db;white-space:nowrap}
+th{color:#a89c8c;font-weight:500;text-align:right;padding:8px 6px;border-bottom:1px solid #f0e9df;white-space:nowrap}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
-td{padding:9px 6px;border-bottom:1px solid #f3efe7;text-align:right;white-space:nowrap}
-td.rank{color:#b3bac4;width:28px}
+td{padding:9px 6px;border-bottom:1px solid #f7f2ea;text-align:right;white-space:nowrap}
+td.rank{color:#c2b6a4;width:28px}
 td.page{max-width:260px;overflow:hidden;text-overflow:ellipsis}
 .report-table{font-size:17px}
-.report-table th,.report-table td{border:1px solid #d8d2c6;text-align:center;padding:14px 12px;white-space:nowrap}
-.report-table th{background:#faf8f4;color:#2b2f36;font-weight:700}
-.report-table td:first-child{text-align:center}
-.report-num{color:#2563eb;font-weight:700}
-.qrow{display:grid;grid-template-columns:128px 1fr;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid #f3efe7}
+.report-table th,.report-table td{border:0;border-bottom:1px solid #f3ede2;text-align:center;padding:16px 12px;white-space:nowrap}
+.report-table th{background:#fbf7f0;color:#8a7f6f;font-weight:600;font-size:15px;border-bottom:1px solid #ece3d5}
+.report-table th:first-child{border-radius:12px 0 0 0}
+.report-table th:last-child{border-radius:0 12px 0 0}
+.report-table tr:last-child td{border-bottom:0}
+.report-table td:first-child{text-align:center;color:#4a4238}
+.report-num{color:#26221d;font-weight:800}
+.qrow{display:grid;grid-template-columns:128px 1fr;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid #f7f2ea}
 .qrow:last-of-type{border-bottom:0}
 .qlabel{font-size:17px;font-weight:700;text-align:right}
 .qbars{display:flex;flex-direction:column;gap:5px;min-width:0}
 .qbar-line{display:flex;align-items:center;gap:10px;min-width:0}
 .qbar{height:20px;border-radius:3px;min-width:3px;flex:0 0 auto}
-.qbar.grey{background:#9aa2ae}
-.qbar.orange{background:#f07818}
-.qval{font-size:16px;color:#5b636f;white-space:nowrap}
-.qval b{color:#2b2f36}
+.qbar.grey{background:#c2b6a4}
+.qbar.orange{background:#e8762c}
+.qval{font-size:16px;color:#8a7f6f;white-space:nowrap}
+.qval b{color:#26221d}
 .qchart-title{font-size:17px;font-weight:700;margin:22px 0 8px}
-footer{color:#a7aeb9;font-size:13px;text-align:center;margin-top:10px;line-height:1.8}
+footer{color:#c2b6a4;font-size:13px;text-align:center;margin-top:10px;line-height:1.8}
 section{scroll-margin-top:24px;margin-bottom:34px}
-.section-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
-.section-head h2{font-size:22px;font-weight:800}
-.section-head .hint{color:#8a929f;font-size:14px}
+.section-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.section-head h2{font-size:23px;font-weight:800;letter-spacing:.5px}
+.section-head .hint{color:#a89c8c;font-size:14px}
+.section-head .freq{color:#4a4238;font-weight:800}
 .cards.two{grid-template-columns:repeat(2,1fr)}
-.hero-card{background:#2563eb;border-color:#2563eb;color:#fff}
-.hero-card .label{color:#cfe0ff}.hero-card .delta{color:#cfe0ff}
+.hero-card{background:linear-gradient(135deg,#f0832f,#e8762c);border-color:#e8762c;color:#fff}
+.hero-card .label{color:#ffe3cc}.hero-card .delta{color:#ffe3cc}
 .inq-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-top:16px}
 .inq-grid .cards{margin-bottom:0}
 .donut-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .donut-svg{width:190px;height:190px;flex:0 0 auto}
 .donut-legend{flex:1;min-width:140px}
-.donut-legend-row{display:flex;align-items:center;gap:8px;font-size:16px;color:#5b636f;padding:7px 0}
+.donut-legend-row{display:flex;align-items:center;gap:8px;font-size:16px;color:#8a7f6f;padding:7px 0}
 .donut-legend-row i{width:12px;height:12px;border-radius:3px;flex:0 0 auto}
-.donut-legend-row b{margin-left:auto;color:#2b2f36;font-size:19px}
+.donut-legend-row b{margin-left:auto;color:#26221d;font-size:19px}
 .geo-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;margin:16px 0 18px}
-.geo-hero{background:#4c1d95;border-color:#4c1d95}
-.geo-hero .label{color:#ddd6fe}.geo-hero .delta{color:#ddd6fe}
+.geo-hero{background:#e8762c;border-color:#e8762c}
+.geo-hero .label{color:#ffe3cc}.geo-hero .delta{color:#ffe3cc}
 .geo-hero .num{font-size:64px}
 .cards.three{grid-template-columns:repeat(3,1fr)}
 @media(max-width:960px){.cards,.cards.three{grid-template-columns:repeat(2,1fr)}.inq-grid,.geo-grid{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.mini-row{grid-template-columns:1fr}}
 @media(max-width:720px){
 .layout{flex-direction:column}
-.side{width:100%;flex:none;height:auto;position:sticky;top:0;z-index:10;padding:12px 14px;flex-direction:row;align-items:center;overflow-x:auto}
+.side{width:100%;flex:none;height:auto;position:sticky;top:0;z-index:10;padding:12px 14px;flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid #f0e9df}
 .brand{padding:0 10px 0 2px;flex:0 0 auto}.brand .name{font-size:18px}.brand .sub{display:none}
 .nav{display:flex;gap:4px}.nav a{padding:8px 12px;white-space:nowrap;font-size:15px}
 .side .foot{display:none}
@@ -602,7 +707,7 @@ section{scroll-margin-top:24px;margin-bottom:34px}
 .cards,.cards.two,.cards.three{grid-template-columns:1fr}
 .card .num{font-size:38px}.geo-hero .num{font-size:52px}
 .range{margin-left:0}
-.range button{padding:9px 18px}
+.range button{padding:9px 16px}
 .panel{padding:20px}
 details.panel summary{padding:20px}
 details .body{padding:0 20px 20px}
@@ -631,58 +736,49 @@ details .body{padding:0 20px 20px}
 </div>
 
 <section id="inquiries">
-<div class="section-head"><h2>询盘统计</h2><span class="hint">只显示汇总数，不含客户明细</span></div>
+<div class="section-head"><h2>询盘统计</h2><span class="hint">只显示汇总数，不含客户明细 · <span class="freq">数据接入后更新</span></span></div>
 ${inqSection}
 </section>
 
 <section id="ads">
-<div class="section-head"><h2>谷歌广告数据</h2><span class="hint">广告投放效果 · 接入 Ads API 后自动更新</span></div>
+<div class="section-head"><h2>谷歌广告数据</h2><span class="hint">广告投放效果 · <span class="freq">接入后每天自动更新</span></span></div>
 ${adsSection}
 </section>
 
 <section id="seo">
-<div class="section-head"><h2>SEO</h2><span class="hint">官网在 Google 搜索里的表现</span></div>
+<div class="section-head"><h2>SEO</h2><span class="hint">官网在 Google 搜索里的表现 · <span class="freq">官网数据每天自动更新，关键词每周更新一次</span></span></div>
+<div class="group-frame">
 ${coreTable}
-${quarterPanel}
+${monthlyPanel}
+<div class="panel"><h2>按日期筛选</h2>
+<div class="hint">选时间段看点击 / 曝光 / 访问 / 有效访问，自动与紧邻的前一等长周期对比</div>
 <div class="range-row">
 <span class="period" id="period-label"></span>
 <div class="range" id="range">
-<button data-range="7">近 7 天</button><button data-range="28">近 28 天</button><button data-range="90">近 90 天</button><button data-range="180">近半年</button><button data-range="365" class="active">近一年</button>
+<button data-range="monthToDate">本月至今</button><button data-range="28" class="active">近 28 天</button><button data-range="lastMonth">上个月</button><button data-range="90">近 90 天</button><button data-range="180">近半年</button>
 </div></div>
 <div class="custom-row">
 <label>开始 <input type="date" id="custom-start" min="${iso(START480)}" max="${iso(END)}" value="${iso(START28)}"></label>
 <label>结束 <input type="date" id="custom-end" min="${iso(START480)}" max="${iso(END)}" value="${iso(END)}"></label>
 <button id="custom-btn" type="button">对比</button>
-<span class="hint2">可选近 16 个月内任意日期，自动与紧邻的前一等长周期对比</span>
+<span class="hint2">可选 2026 年 4 月 1 日起任意日期</span>
 <span class="err" id="custom-err"></span>
 </div>
-<div class="cards">
+<div class="cards" style="margin-bottom:0">
 <div class="card"><div class="label">搜索点击<span class="src">来源 GSC</span></div><div class="num" id="k-clicks">—</div><div class="delta" id="d-clicks"></div></div>
 <div class="card"><div class="label">搜索曝光<span class="src">来源 GSC</span></div><div class="num" id="k-impressions">—</div><div class="delta" id="d-impressions"></div></div>
 <div class="card"><div class="label">官网访问<span class="src">来源 GA4</span></div><div class="num" id="k-sessions">—</div><div class="delta" id="d-sessions"></div></div>
 <div class="card"><div class="label">有效访问<span class="src">来源 GA4</span></div><div class="num" id="k-users">—</div><div class="delta" id="d-users"></div><div class="note-small" id="note-users"></div></div>
+</div></div>
 </div>
-<div class="panel"><h2>流量趋势</h2><div class="hint">按月汇总 · 搜索曝光与官网访问</div>
-<div class="legend"><span><i style="background:#f07818"></i>搜索曝光（左轴）</span><span><i style="background:#2563eb"></i>官网访问（右轴）</span></div>
-<div id="chart-main"></div></div>
+<div class="group-frame">
 ${wxCard}
+</div>
 
-<details class="panel">
-<summary>明细（点击展开）<span class="arrow">▼</span></summary>
-<div class="body">
-<p class="hint" style="color:#8a929f;font-size:14px;margin-bottom:16px">近 28 天 · ${iso(START28)} 至 ${iso(END)}，供运营同事查看</p>
-<div class="grid2">
-<div><h3>搜索关键词 Top 20</h3>
-<div class="twrap"><table><tr><th>#</th><th>关键词</th><th>点击</th><th>曝光</th><th>点击率</th><th>平均排名</th></tr>${qrows}</table></div></div>
-<div><h3>热门页面 Top 10</h3>
-<div class="twrap"><table><tr><th>#</th><th>页面</th><th>访问</th><th>有效访问</th></tr>${prows}</table></div></div>
-</div>
-</div>
-</details>
 </section>
 
 <section id="geo">
-<div class="section-head"><h2>GEO</h2><span class="hint">AI 搜索里的上词情况</span></div>
+<div class="section-head"><h2>GEO</h2><span class="hint">AI 搜索里的上词情况 · <span class="freq">平台批次更新，无固定周期</span></span></div>
 ${geoSection}
 </section>
 
@@ -698,73 +794,17 @@ function deltaHtml(cur,prev){
   var up=p>=0;
   return '<span class="'+(up?"up":"down")+'">'+(up?"↑ ":"↓ ")+Math.abs(p).toFixed(1)+'%</span> 比上一周期';
 }
-function lineChart(el,dates,series){
-  var W=920,H=320,pl=70,pr=64,pt=18,pb=38;
-  var maxes=[0,0],mins=[Infinity,Infinity],i,j;
-  for(i=0;i<series.length;i++)for(j=0;j<series[i].data.length;j++){var ax=series[i].axis||0;maxes[ax]=Math.max(maxes[ax],series[i].data[j]);mins[ax]=Math.min(mins[ax],series[i].data[j]);}
-  for(i=0;i<2;i++){var pad=(maxes[i]-mins[i])*0.25||maxes[i]*0.1;mins[i]=Math.max(0,mins[i]-pad);maxes[i]=maxes[i]+pad;}
-  var max=maxes[0];
-  var n=dates.length;
-  function X(k){return pl+(W-pl-pr)*(n===1?0.5:k/(n-1));}
-  function Y(v,ax){ax=ax||0;return pt+(H-pt-pb)*(1-(v-mins[ax])/(maxes[ax]-mins[ax]));}
-  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img">';
-  for(i=0;i<=4;i++){
-    var v=mins[0]+(maxes[0]-mins[0])*i/4,y=Y(v);
-    s+='<line x1="'+pl+'" y1="'+y+'" x2="'+(W-pr)+'" y2="'+y+'" stroke="#f0ece3"/>';
-    s+='<text x="'+(pl-9)+'" y="'+(y+5)+'" font-size="13" fill="#f07818" text-anchor="end">'+fmtN(v)+'</text>';
-    s+='<text x="'+(W-pr+9)+'" y="'+(y+5)+'" font-size="13" fill="#2563eb" text-anchor="start">'+fmtN(mins[1]+(maxes[1]-mins[1])*i/4)+'</text>';
-  }
-  var step=Math.max(1,Math.floor(n/6));
-  var lab=function(d){return d.length===7?d:(n>120?d.slice(0,7):d.slice(5));};
-  for(i=0;i<n;i+=step){
-    s+='<text x="'+X(i)+'" y="'+(H-12)+'" font-size="13" fill="#9aa2ae" text-anchor="middle">'+lab(dates[i])+'</text>';
-  }
-  if((n-1)%step!==0){
-    s+='<text x="'+X(n-1)+'" y="'+(H-12)+'" font-size="13" fill="#9aa2ae" text-anchor="middle">'+lab(dates[n-1])+'</text>';
-  }
-  for(i=0;i<series.length;i++){
-    var d=series[i].data,ax2=series[i].axis||0,pts="",area="M"+X(0)+" "+Y(d[0],ax2);
-    for(j=0;j<n;j++){pts+=(j?"L":"M")+X(j).toFixed(1)+" "+Y(d[j],ax2).toFixed(1)+" ";}
-    for(j=1;j<n;j++)area+=" L"+X(j).toFixed(1)+" "+Y(d[j],ax2).toFixed(1);
-    area+=" L"+X(n-1)+" "+(H-pb)+" L"+X(0)+" "+(H-pb)+" Z";
-    s+='<path d="'+area+'" fill="'+series[i].color+'" opacity="0.09"/>';
-    s+='<path d="'+pts+'" fill="none" stroke="'+series[i].color+'" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>';
-    var hstep=Math.max(1,Math.ceil(n/180));
-    for(j=0;j<n;j+=hstep){
-      s+='<circle cx="'+X(j)+'" cy="'+Y(d[j],ax2)+'" r="10" fill="transparent"><title>'+dates[j]+" "+series[i].name+" "+fmtN(d[j])+'</title></circle>';
-    }
-    s+='<circle cx="'+X(n-1)+'" cy="'+Y(d[n-1],ax2)+'" r="5" fill="'+series[i].color+'"/>';
-  }
-  s+="</svg>";
-  el.innerHTML=s;
-}
 var KEYS=["clicks","impressions","sessions","users"];
 function showCards(cur,prev){
   for(var i=0;i<KEYS.length;i++){
     document.getElementById("k-"+KEYS[i]).textContent=fmtN(cur[KEYS[i]]);
     document.getElementById("d-"+KEYS[i]).innerHTML=
-      deltaHtml(cur[KEYS[i]],prev?prev[KEYS[i]]:null);
+      prev?deltaHtml(cur[KEYS[i]],prev[KEYS[i]]):"比上一周期 —";
   }
-}
-function showChart(i0,i1){
-  // Monthly aggregation: one point per calendar month in the range.
-  var months=[],imp=[],ses=[],idx={};
-  for(var i=i0;i<=i1;i++){
-    var m=DATA.dates[i].slice(0,7);
-    if(idx[m]===undefined){idx[m]=months.length;months.push(m);imp.push(0);ses.push(0);}
-    imp[idx[m]]+=DATA.impressions[i]||0;
-    ses[idx[m]]+=DATA.sessions[i]||0;
-  }
-  lineChart(document.getElementById("chart-main"),months,[
-    {name:"搜索曝光",color:"#f07818",axis:0,data:imp},
-    {name:"官网访问",color:"#2563eb",axis:1,data:ses}
-  ]);
 }
 function sumSlice(arr,i0,i1){
   var t=0;for(var i=i0;i<=i1;i++)t+=arr[i]||0;return t;
 }
-// Custom period totals from daily data; prev = adjacent previous period
-// of equal length, or null when it extends before the 16-month window.
 function customTotals(i0,i1){
   var len=i1-i0+1,cur={},prev=null,i;
   for(i=0;i<KEYS.length;i++)cur[KEYS[i]]=sumSlice(DATA[KEYS[i]],i0,i1);
@@ -779,10 +819,14 @@ function renderRange(n){
   showCards(t.cur,t.prev);
   document.getElementById("note-users").textContent="";
   document.getElementById("custom-err").textContent="";
-  var i1=DATA.dates.length-1,i0=i1-n+1;
-  document.getElementById("period-label").textContent=
-    DATA.dates[i0]+" 至 "+DATA.dates[i1];
-  showChart(i0,i1);
+  if(t.start){
+    document.getElementById("period-label").textContent=
+      t.start+" 至 "+t.end+"，对比 "+t.prevStart+" 至 "+t.prevEnd;
+  }else{
+    var i1=DATA.dates.length-1,i0=i1-n+1;
+    document.getElementById("period-label").textContent=
+      DATA.dates[i0]+" 至 "+DATA.dates[i1];
+  }
 }
 var lastValid={start:DATA.dates[DATA.dates.length-28],end:DATA.dates[DATA.dates.length-1]};
 function renderCustom(){
@@ -792,7 +836,7 @@ function renderCustom(){
   var i0=DATA.dates.indexOf(startEl.value);
   var i1=DATA.dates.indexOf(endEl.value);
   if(i0<0||i1<0||i0>i1){
-    errEl.textContent="日期不合法：请选择近 16 个月内、且开始不晚于结束的日期";
+    errEl.textContent="日期不合法：请选择 2026 年 4 月 1 日起、且开始不晚于结束的日期";
     startEl.value=lastValid.start;endEl.value=lastValid.end;
     return;
   }
@@ -806,17 +850,26 @@ function renderCustom(){
     DATA.dates[i0]+" 至 "+DATA.dates[i1]+"（共 "+t.len+" 天）"+
     (t.prev?"，对比前一周期 "+DATA.dates[i0-t.len]+" 至 "+DATA.dates[i0-1]
            :"，前一周期超出可选范围，无对比");
-  showChart(i0,i1);
 }
 var btns=document.querySelectorAll("#range button");
 btns.forEach(function(b){
   b.addEventListener("click",function(){
     btns.forEach(function(x){x.classList.remove("active");});
     b.classList.add("active");
-    renderRange(+b.getAttribute("data-range"));
+    var v=b.getAttribute("data-range");renderRange(isNaN(+v)?v:+v);
   });
 });
 document.getElementById("custom-btn").addEventListener("click",renderCustom);
+document.querySelectorAll("#monthly-toggle button").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll("#monthly-toggle button").forEach(function(x){x.classList.remove("active");});
+    b.classList.add("active");
+    var k=b.getAttribute("data-monthly");
+    ["impressions","clicks","sessions","users"].forEach(function(f){
+      document.getElementById("monthly-"+f).style.display=(k===f?"":"none");
+    });
+  });
+});
 var navLinks=document.querySelectorAll("#nav a");
 var SECTIONS=["inquiries","ads","seo","geo"];
 function showSection(id){
@@ -832,13 +885,11 @@ navLinks.forEach(function(a){
   a.addEventListener("click",function(e){
     e.preventDefault();
     var id=a.getAttribute("href").slice(1);
-    history.replaceState(null,"","#"+id);
     showSection(id);
   });
 });
-var startId=(location.hash||"").slice(1);
-showSection(SECTIONS.indexOf(startId)>=0?startId:"inquiries");
-renderRange(365);
+showSection("inquiries");
+renderRange(28);
 </script>
 </body></html>`;
 }
