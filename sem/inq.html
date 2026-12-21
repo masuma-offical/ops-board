@@ -1,0 +1,64 @@
+<div id="inq"><style>
+#inq .pair{grid-template-columns:1fr 1fr;align-items:start}
+#inq button,#inq input{font:inherit;border-radius:8px;border:1px solid #e6e0d8;background:white;color:#384861;padding:7px 13px;cursor:pointer}
+#inq button.active{background:#172640;color:white;border-color:#172640}
+#inq button:hover{border-color:#f07818}
+#inq .filters,#inq .top,#inq .heading,.breakdown{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#inq .top,#inq .heading{justify-content:space-between}
+#inq .top{margin:22px 0 16px}#inq h2{margin:0}
+#inq .custom{margin-bottom:14px}#inq .custom:not([hidden]){display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#inq .heading button{background:none;border:0;color:#a34b0b;padding:0;font-size:13px}
+#inq .grid article{padding:17px 21px}#inq .grid article:first-child{background:#f07818}
+#inq article small{display:block;margin-top:3px}
+#inq .row{display:grid;grid-template-columns:minmax(65px,1.3fr) 2.4fr 54px 55px;align-items:center;gap:9px;font-size:13px;min-height:33px;font-variant-numeric:tabular-nums}
+#inq .row b,#inq .row span{text-align:right}#inq .row span{color:#65748a}
+#inq .track{height:8px;border-radius:6px;background:#f0f2f6;overflow:hidden}
+#inq .track i{display:block;border-radius:6px;height:100%;background:#f07818}
+#inq .group .row{min-height:38px}#inq .group .track{height:12px}
+#inq .list{margin-top:12px}#inq .rank{color:#8895a9;display:inline-block;width:23px;font-size:12px}
+#inq .breakdown{min-height:190px;justify-content:space-evenly;gap:20px;margin-top:12px}
+#inq .ring{margin:0;width:164px;height:164px}#inq .ring div{width:120px;height:120px}
+#inq .legend{flex:1;min-width:182px;max-width:300px}#inq .legend p{margin:10px 0;flex-wrap:nowrap}
+#inq .legend span{width:48px;text-align:right;color:#65748a}
+#inq .note{color:#65748a;margin:12px 0;font-size:13px}
+#inq details{font-size:13px;line-height:2;color:#596b82;padding-bottom:24px}summary{cursor:pointer}
+#inq .none{text-align:center;color:#64748b;padding:30px 0}
+@media(max-width:1110px){#inq .pair{grid-template-columns:1fr}}
+@media(max-width:600px){#inq .grid article{padding:14px}#inq .filters{gap:5px}#inq button,#inq input{font-size:13px;padding:7px 9px}#inq .row{grid-template-columns:95px 1fr 38px 47px;gap:4px;font-size:12px}#inq .breakdown{gap:4px}#inq .top{gap:13px}#inq .legend{max-width:100%}#inq .heading h3{font-size:16px}#inq .legend p{margin:11px 0}}
+#inq .group.three .row{min-height:63px}
+#inq .switch{display:flex;padding:3px;background:#f1f4f8;border-radius:9px}
+#inq .switch button{color:#516077;padding:6px 9px;font-size:12px}
+#inq .switch button[aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 4px #15284520;font-weight:bold}
+#inq .caption{display:flex;justify-content:space-between;align-items:center;margin-top:9px;gap:4px}
+#inq .caption small{margin:0;font-size:12px}
+#inq button.more{padding:3px 0;border:0;color:var(--ink);font-size:13px}
+#inq .regionHead{display:grid;grid-template-columns:12px minmax(66px,1fr) 1.5fr 54px 59px;align-items:center;gap:5px;line-height:1.4;min-height:47px;list-style:none;font-size:14px;color:#1c304a}
+#inq .regionHead::-webkit-details-marker{display:none}
+#inq .regionHead:before{content:'';width:6px;height:6px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(-45deg);margin-left:1px}
+#inq .zone[open] summary:before{transform:rotate(45deg)}
+#inq .regionHead strong{font:600 14px "Microsoft YaHei",sans-serif}
+#inq .regionHead small{margin:0;font-size:12px}
+#inq .regionHead b,#inq .regionHead span{text-align:right;font-variant-numeric:tabular-nums}
+#inq .regionHead b{font-size:16px;color:var(--ink)}
+#inq .regionHead span{color:#64748b;font-size:13px}
+#inq details.zone,#inq .zero{padding:0;border-top:1px solid #ebeff4}
+#inq .zero:before{visibility:hidden}
+#inq .zone[open] strong,#inq summary:hover strong{color:var(--ink)}
+#inq .inside{background:#f7f9fc;padding:8px 10px;border-radius:10px;margin-bottom:10px}
+#inq .inside .row{grid-template-columns:1.7fr 1.2fr 48px 57px;line-height:1.5}
+#inq .labels{display:grid;grid-template-columns:1fr 48px 66px;font-size:12px;color:#748197}
+#inq .labels b,#inq .labels span{text-align:right;font-weight:400}
+#inq .help{margin-top:12px;font-size:12px}
+@media(max-width:540px){#inq .regionHead{grid-template-columns:10px 60px 1fr 37px 46px;gap:3px}#inq .regionHead small{font-size:11px}#inq .regionHead span{font-size:12px}#inq .inside .row{grid-template-columns:1.6fr 1fr 36px 52px}#inq .inside{padding:6px}#inq .labels{grid-template-columns:1fr 36px 56px}#inq .switch button{padding:5px 7px}}
+#inq .grid{grid-template-columns:1fr 1fr}
+#inq .grid article.metric{display:flex;align-items:center;justify-content:space-between;gap:8px;background:white;color:#192640;border:1px solid #e9e3da;padding:16px 24px}
+#inq .metric .big{font-size:16px;font-weight:600}
+#inq .metric strong{color:var(--accent);font:700 36px/1.2 Arial}
+#inq .metric .big small{color:#64748b;margin-top:4px;font-size:12px}
+@media(max-width:620px){#inq .grid{gap:9px}#inq .grid article.metric{padding:13px;display:block}#inq .metric strong{font-size:30px;margin-top:6px}#inq .metric .big{font-size:14px}}
+</style>
+<div class=top><h2>询盘统计</h2><div class=filters id=filters></div></div>
+<form id=custom class=custom hidden><input type=date id=from aria-label="开始日期" required>至<input type=date id=to aria-label="结束日期" required><button class=active>应用</button></form>
+<div class=note id=period></div><div id=report aria-live=polite>正在读取汇总…</div>
+<details><summary>统计口径与数据范围</summary><div id=scope></div>
+卡片总数按整个选定区间去重。按分配时间筛选，含个人、无效、代理国及中国客户。区间内手机号、WhatsApp 或邮箱匹配的记录合并，缺少有效联系方式时用姓名与公司组合，仍无法识别的按独立记录统计。多人共用联系方式可能合并。<br>来源和国家取区间内首次记录。混合来由优先归 WhatsApp，含留言的归网站留言，后台订单与客户订单合并，后台会员与会员注册合并，邮件与邮箱转发合并，其余归其他。2026 年 8 月起显示一至三组，含此前日期的区间显示一至五组。明确标注业务组的客户计入分发，跨组取首次明确分发，同日按表格顺序。国家占比包含未识别地区，未识别地区不参与排名。中东与东南亚单列，亚洲其他不含这两个区域。埃及归非洲，土耳其归中东，俄罗斯和塞浦路斯归欧洲，澳大利亚与新西兰归大洋洲。</details></div>
