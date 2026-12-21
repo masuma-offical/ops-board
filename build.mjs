@@ -3,6 +3,7 @@
 // only, the workflow encrypts it with StatiCrypt and commits only the
 // encrypted index.html. Never log metric values: repo and logs are public.
 // No external resources in the page (no CDN) so it loads fast in China.
+import { collectSem, panel } from "./sem/index.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 
 const MOCK = process.env.MOCK === "1";
@@ -418,7 +419,7 @@ ${kwHistoryChart(wx.history)}` : ""}
       date: iso(new Date(END.getTime() - (6 - i) * DAY)), total: t })),
   } : null);
   const inqNum = (v) => inq ? fmt(v) : `<span class="pending-num">待接入</span>`;
-  const inqSection = `
+  const inqSection = sem.inq ? panel('inq', sem.inq) : `
 <div class="inq-grid">
 <div>
 <div class="cards two" style="margin-bottom:16px">
@@ -449,7 +450,7 @@ ${inq?.last7?.length
       return { month: iso(dt).slice(0, 7), spend: sp, clicks: Math.round(sp / 2.15) };
     }),
   } : null);
-  const adsSection = `
+  const adsSection = sem.ads ? panel('ads', sem.ads) : `
 <div class="cards" style="margin-top:16px">
 <div class="card"><div class="label">广告花费</div><div class="num">${ads ? money(ads.spend) : `<span class="pending-num">待接入</span>`}</div><div class="delta">${ads ? esc(ads.date) + " 同步" : "接入 Ads API 后自动更新"}</div></div>
 <div class="card"><div class="label">广告点击</div><div class="num">${ads ? fmt(ads.clicks) : `<span class="pending-num">待接入</span>`}</div><div class="delta">付费流量，与 SEO 分开看</div></div>
@@ -583,10 +584,6 @@ ${coreRows}
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
 <title>MASUMA 数据台</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/index.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/500.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/700.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/900.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -675,6 +672,7 @@ td.page{max-width:260px;overflow:hidden;text-overflow:ellipsis}
 .qchart-title{font-size:17px;font-weight:700;margin:22px 0 8px}
 footer{color:#c2b6a4;font-size:13px;text-align:center;margin-top:10px;line-height:1.8}
 section{scroll-margin-top:24px;margin-bottom:34px}
+.main:has(#inquiries:not([style*="display: none"]),#ads:not([style*="display: none"])) > footer{display:none}
 .section-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .section-head h2{font-size:23px;font-weight:800;letter-spacing:.5px}
 .section-head .hint{color:#a89c8c;font-size:14px}
@@ -736,12 +734,12 @@ details .body{padding:0 20px 20px}
 </div>
 
 <section id="inquiries">
-<div class="section-head"><h2>询盘统计</h2><span class="hint">只显示汇总数，不含客户明细 · <span class="freq">数据接入后更新</span></span></div>
+${sem.inq ? '' : `<div class="section-head"><h2>询盘统计</h2><span class="hint">只显示汇总数，不含客户明细 · <span class="freq">数据接入后更新</span></span></div>`}
 ${inqSection}
 </section>
 
 <section id="ads">
-<div class="section-head"><h2>谷歌广告数据</h2><span class="hint">广告投放效果 · <span class="freq">接入后每天自动更新</span></span></div>
+${sem.ads ? '' : `<div class="section-head"><h2>谷歌广告数据</h2><span class="hint">广告投放效果 · <span class="freq">接入后每天自动更新</span></span></div>`}
 ${adsSection}
 </section>
 
@@ -896,6 +894,7 @@ renderRange(28);
 }
 
 
+const sem = await collectSem(MOCK);
 const data = await collect();
 await mkdir("dist", { recursive: true });
 await writeFile("dist/index.html", render(data));

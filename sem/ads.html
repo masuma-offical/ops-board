@@ -1,0 +1,56 @@
+<div id="ads"><style>
+#ads .metrics{display:grid;grid-template-columns:1.18fr repeat(3,1fr) 1.14fr;gap:12px}
+#ads .metrics .adMetric{background:white;border:1px solid #e9e3da;border-radius:16px;padding:21px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:9px}
+#ads .metrics .adMetric:first-child{color:white;background:#f07818;border-color:#f07818}
+#ads .adMetric strong{font:bold clamp(21px,1.85vw,28px)/1.25 Arial;display:block;font-variant-numeric:tabular-nums}
+#ads .pair{grid-template-columns:1.08fr 1fr}
+#ads .stats{display:grid;grid-template-columns:1fr 1.26fr;gap:13px 10px;margin-top:15px}
+#ads .stats .adMetric{color:#576881;font-size:13px}
+#ads .stats strong{margin-top:4px;color:#182641;font-size:22px}
+#ads .stats .adMetric:nth-child(3){grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;background:#f2f6fd;padding:9px 12px;border-radius:9px;color:#26519c}
+#ads .stats .adMetric:nth-child(3) strong{color:#26519c;font-size:18px;margin:0}
+#ads .secondary{margin-top:17px;padding-top:15px;border-top:1px solid #e9e3da}
+#ads .bars{height:245px}
+#ads footer{margin-top:15px;line-height:1.8}
+@media(max-width:1160px){#ads .pair{grid-template-columns:1fr}#ads .metrics{grid-template-columns:repeat(4,1fr)}#ads .metrics .adMetric:first-child{grid-column:1/-1;flex-direction:row;align-items:center}#ads .metrics .adMetric{padding:16px 12px}}
+@media(max-width:720px){#ads .metrics{grid-template-columns:1fr 1fr;gap:9px}#ads .metrics .adMetric{font-size:13px;padding:14px}#ads .stats strong{font-size:20px}#ads .bars{height:210px}#ads .stats{grid-template-columns:1fr 1.2fr}#ads .col{font-size:10px}#ads .adMetric{overflow-wrap:anywhere}}
+</style><style>
+#ads .adTop,#ads .adNav,#ads .adHead,#ads .adDates:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ads .adTop,#ads .adHead{justify-content:space-between}
+#ads .adTop{margin:22px 0 14px}#ads h2{margin:0}
+#ads button,#ads input{font:inherit;border:1px solid #e4ded7;border-radius:8px;color:#304360;background:white;padding:7px 12px;cursor:pointer}#ads button.on{background:#172640;color:white;border-color:#172640}
+#ads button:hover{border-color:#f07818}#ads .adDates{margin-bottom:12px}
+#adPeriod{color:#627188;margin:12px 0;font-size:13px}
+#ads .bars{align-items:end;gap:2px;height:232px}#ads .bar9{flex:1;min-width:0;padding:0;border:none;border-radius:3px 3px 0 0;background:#316bdb;max-width:48px}#ads .bar9:last-child,#ads .bar9:hover{background:#f07818}
+#ads .axis{display:flex;justify-content:space-between;margin-top:5px;color:#65748c;font-size:12px}
+#ads table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:10px}
+#ads td,#ads th{text-align:right;padding:11px 5px;border-bottom:1px solid #edf0f4}#ads th{color:#67758a;font-weight:400;font-size:13px}#ads td:first-child,#ads th:first-child{text-align:left}
+#ads .adHead button{font-size:13px;padding:5px 9px}
+#ads .adHead button.on{background:#fff0e2;color:#ad4a00;border-color:#ffd3ac}
+#ads .ranking{margin-top:16px}#ads .ranking small{display:block;margin-top:7px}
+#ads .adrow{display:grid;grid-template-columns:1.3fr 2fr 82px 60px;align-items:center;gap:12px;margin:16px 0;font-size:14px}
+#ads .adrow b,#ads .adrow small{text-align:right;margin:0}
+#ads .adrow i{border-radius:5px;height:8px;display:block;background:#edf1f6}
+#ads .adrow i i{background:var(--bar)}
+#ads .adrow label{color:#8793a4;display:inline-block;width:27px}
+#ads .metrics strong{font-size:clamp(18px,1.58vw,25px)}
+#ads .ranking .expand{border:0;color:#ae4c0d;padding:4px 0}
+#ads .breaks{align-items:start}
+@media(max-width:680px){#ads .adNav{gap:5px}#ads button,#ads input{font-size:13px;padding:7px 9px}#ads .adrow{grid-template-columns:1.6fr 1fr 55px 44px;font-size:12px;gap:4px}#ads .adrow label{width:19px}#ads .adrow small{font-size:11px}#ads td,#ads th{font-size:12px;padding:10px 2px}#ads .bars{gap:1px}#ads .metrics strong{font-size:19px}#ads .adHead button{font-size:12px;padding:5px 6px}}
+#ads #actions10{border-top:1px solid #e9e3da;margin-top:16px;padding-top:15px}
+#ads #actions10 table{table-layout:fixed;margin-top:6px;font-size:13px}
+#ads #actions10 td,#ads #actions10 th{padding:8px 2px;overflow-wrap:anywhere}
+#ads #actions10 td:nth-child(2){color:#2158b7;font-weight:600}
+#ads #actions10 th:first-child{width:44%}
+#ads #actions10 th:nth-child(2){width:24%}
+#ads #actions10 small{display:block;font-size:12px;margin-top:8px}
+#ads #actions10 button{color:#a54600;border:none;padding:2px}
+#ads #adBody>.pair>article:first-child{display:flex;flex-direction:column}
+#ads #adBody>.pair .bars{flex:1;min-height:230px}
+@media(max-width:560px){#ads #actions10 td,#ads #actions10 th{font-size:12px}}
+#ads #adBody>.pair .bars{container-type:size}
+</style>
+<div class=adTop><h2>谷歌广告数据</h2><div class=adNav id=adNav></div></div>
+<form class=adDates id=adDates hidden><input type=date id=adFrom aria-label="广告开始日期" required>至<input type=date id=adTo aria-label="广告结束日期" required><button class=on>应用</button></form>
+<div id=adPeriod></div><div id=adBody></div>
+<footer>Google Ads 账户汇总 · 人民币 · 中国标准时间。国家按“相符的地理位置”统计，无法匹配的编号合并为未识别地区。各报表导出时间及转化舍入可能导致合计略有差异。<br>单日转化率使用后台报表，多日按转化次数 ÷ 互动次数估算。按日汇总的费用与转化次数可能存在尾差。</footer></div>
