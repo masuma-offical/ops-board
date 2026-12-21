@@ -61,6 +61,7 @@ jobs:
           --remember 30
           --salt ${{ vars.STATICRYPT_SALT }}
           --short
+          -t password_template.html
 
       - name: Publish encrypted page only
         run: |
