@@ -466,6 +466,11 @@ ${ads?.monthly?.length
   // GEO (报告式指标表)
   const geo = MANUAL.geo || (d.mock ? {
     date: "2026-12-15", totalWords: 1863, platforms: 6, articles: 331, published: 1089,
+    platformDist: [
+      { name: "Bing Copilot", value: 428 }, { name: "ChatGPT", value: 414 },
+      { name: "Google Gemini", value: 315 }, { name: "Perplexity", value: 306 },
+      { name: "Google AIM", value: 207 }, { name: "Google AIO", value: 193 },
+    ],
     history: [
       { label: "2026 年 7 月", value: 101, cumulative: 101 },
       { label: "2026 年 8 月", value: 446, cumulative: 547 },
@@ -482,6 +487,17 @@ ${ads?.monthly?.length
 <tr><th>时间</th><th>新增上词</th><th>累计上词</th></tr>
 ${[...geo.history].reverse().slice(0, TABLE_ROWS).map((x) => `<tr><td>${esc(x.label)}</td><td>${x.value != null ? `<span class="report-num">${fmt(x.value)}</span> 条` : "—"}</td><td><span class="report-num">${fmt(x.cumulative)}</span> 条</td></tr>`).join("\n")}
 </table></div></div>` : "";
+  const geoPlatforms = geo?.platformDist?.length ? `
+<div class="panel"><h2>各平台上词分布</h2>
+<div class="hint">累计上词分布${geo?.date ? ` · 数据截至 ${esc(geo.date)}` : ""}</div>
+${geo.platformDist.map((x) => {
+    const pctv = geo.totalWords ? (Number(x.value) / geo.totalWords * 100).toFixed(1) : "0.0";
+    const w = geo.totalWords ? (Number(x.value) / geo.totalWords * 100).toFixed(1) : 0;
+    return `<div class="qrow"><div class="qlabel" style="text-align:left;font-size:16px">${esc(x.name)}</div>
+<div class="qbar-line"><div style="flex:1;background:#f3ede2;border-radius:999px;height:22px;overflow:hidden"><div style="width:${w}%;background:#e8762c;height:100%;border-radius:999px"></div></div>
+<span class="qval"><b>${fmt(x.value)}</b> · ${pctv}%</span></div></div>`;
+  }).join("\n")}
+</div>` : "";
   const geoVal = (v) => v != null ? `<span class="report-num">${fmt(v)}</span>` : "待同步";
   const geoSection = `
 <div class="panel"><h2>GEO 效果报告</h2>
@@ -494,6 +510,7 @@ ${[...geo.history].reverse().slice(0, TABLE_ROWS).map((x) => `<tr><td>${esc(x.la
 <tr><td>创作文章</td><td>${geoVal(geo?.articles)}</td></tr>
 <tr><td>内容发布</td><td>${geoVal(geo?.published)}</td></tr>
 </table></div></div>
+${geoPlatforms}
 ${geoHistory}`;
 
   // 官网核心指标：上个完整自然月 vs 上上月（每日数据按月求和）
@@ -584,6 +601,10 @@ ${coreRows}
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
 <title>MASUMA 数据台</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.2.5/900.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
@@ -746,9 +767,7 @@ ${adsSection}
 <section id="seo">
 <div class="section-head"><h2>SEO</h2><span class="hint">官网在 Google 搜索里的表现 · <span class="freq">官网数据每天自动更新，关键词每周更新一次</span></span></div>
 <div class="group-frame">
-${coreTable}
-${monthlyPanel}
-<div class="panel"><h2>按日期筛选</h2>
+<div class="panel"><h2>官网数据总览</h2>
 <div class="hint">选时间段看点击 / 曝光 / 访问 / 有效访问，自动与紧邻的前一等长周期对比</div>
 <div class="range-row">
 <span class="period" id="period-label"></span>
@@ -768,6 +787,8 @@ ${monthlyPanel}
 <div class="card"><div class="label">官网访问<span class="src">来源 GA4</span></div><div class="num" id="k-sessions">—</div><div class="delta" id="d-sessions"></div></div>
 <div class="card"><div class="label">有效访问<span class="src">来源 GA4</span></div><div class="num" id="k-users">—</div><div class="delta" id="d-users"></div><div class="note-small" id="note-users"></div></div>
 </div></div>
+${coreTable}
+${monthlyPanel}
 </div>
 <div class="group-frame">
 ${wxCard}
