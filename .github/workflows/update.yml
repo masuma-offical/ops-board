@@ -28,6 +28,7 @@ jobs:
           access_token_scopes: |-
             https://www.googleapis.com/auth/analytics.readonly
             https://www.googleapis.com/auth/webmasters.readonly
+            https://www.googleapis.com/auth/spreadsheets.readonly
 
       - uses: actions/setup-node@v4
         with:
@@ -38,6 +39,8 @@ jobs:
           GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           GA4_PROPERTY_ID: ${{ secrets.GA4_PROPERTY_ID }}
           GSC_SITE: ${{ secrets.GSC_SITE }}
+          ADS_SHEET_ID: ${{ secrets.ADS_SHEET_ID }}
+          INQUIRIES_SHEET_ID: ${{ secrets.INQUIRIES_SHEET_ID }}
           MANUAL_SNAPSHOT: ${{ secrets.MANUAL_SNAPSHOT }}
         run: node build.mjs
 
