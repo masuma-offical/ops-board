@@ -1,0 +1,85 @@
+name: sem-today
+
+on:
+  schedule:
+    - cron: "30 2,4,6,8,10,12,14,16,18,20,22 * * *" # 08:30 Beijing stays in update.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: update-dashboard
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: |-
+            https://www.googleapis.com/auth/spreadsheets.readonly
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Open previous dashboard locally
+        env:
+          STATICRYPT_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
+        run: |
+          npx --yes staticrypt@3.5.4 index.html --decrypt --salt ${{ vars.STATICRYPT_SALT }} --directory dist >/dev/null 2>&1
+          test -s dist/index.html
+
+      - name: Refresh today's aggregates
+        env:
+          GOOGLE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          ADS_SHEET_ID: ${{ secrets.ADS_SHEET_ID }}
+          INQUIRIES_SHEET_ID: ${{ secrets.INQUIRIES_SHEET_ID }}
+        run: node sem/today.mjs
+
+      - name: Encrypt page
+        if: hashFiles('dist/changed') != ''
+        env:
+          STATICRYPT_PASSWORD: ${{ secrets.PAGE_PASSWORD }}
+        run: >-
+          npx --yes staticrypt@3.5.4 dist/index.html
+          --directory encrypted-out
+          --template-title "数据监控台"
+          --template-instructions "请输入访问密码"
+          --template-placeholder "密码"
+          --template-button "打开"
+          --template-error "密码不正确"
+          --template-remember "记住密码"
+          --template-color-primary "#e8762c"
+          --template-color-secondary "#faf7f2"
+          --remember 30
+          --salt ${{ vars.STATICRYPT_SALT }}
+          --short
+          -t password_template.html
+
+      - name: Publish encrypted page only
+        if: hashFiles('dist/changed') != ''
+        run: |
+          cp encrypted-out/index.html index.html
+          rm -rf dist encrypted-out
+          git config user.name "dashboard-bot"
+          git config user.email "dashboard-bot@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
+            git commit -m "auto update dashboard"
+            git push
+          fi
