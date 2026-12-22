@@ -71,6 +71,26 @@ async function ads(id){
     return "'"+t+"'!"+cols[i]+(+counts[i]+1)
   }))
   check(JSON.stringify(before)===JSON.stringify(await status()))
+  const db=decodeAds(sets,counts,end)
+  const first=Object.keys(db).sort()[0]
+  check(date(first)&&first>=shift(end,-3650))
+  const sorted={}
+  for(let d=first;d<=end;d=shift(d,1)){
+    const v=db[d]||[[0,0,0,0,0,0],[],[],'—',[]]
+    if(d!==end){
+      for(const j of [0,1])check(v[1].reduce((s,r)=>s+r[j+1],0)===v[0][j])
+      check(Math.abs(v[4].reduce((s,r)=>s+r[1],0)-v[0][2])<=Math.max(1,v[4].length))
+    }
+    sorted[d]=v
+  }
+  const daily={db:sorted,stamp}
+  try{
+    const [extra]=await ranges(id,["'同步状态'!J1"])
+    return overlayToday(daily,extra?.[0]?.[0])
+  }catch{return daily}
+}
+
+function decodeAds(sets,counts,end){
   const db={}
   for(const [i,rows] of sets.entries()){
     check(rows.length===+counts[i]+1&&rows[0][0]==='日期'&&rows[0][1]===['点击次数','国家或地区定位编号','设备','转化操作'][i])
@@ -89,18 +109,19 @@ async function ads(id){
       }
     }
   }
-  const first=Object.keys(db).sort()[0]
-  check(date(first)&&first>=shift(end,-3650))
-  const sorted={}
-  for(let d=first;d<=end;d=shift(d,1)){
-    const v=db[d]||[[0,0,0,0,0,0],[],[],'—',[]]
-    if(d!==end){
-      for(const j of [0,1])check(v[1].reduce((s,r)=>s+r[j+1],0)===v[0][j])
-      check(Math.abs(v[4].reduce((s,r)=>s+r[1],0)-v[0][2])<=Math.max(1,v[4].length))
-    }
-    sorted[d]=v
-  }
-  return {db:sorted,stamp}
+  return db
+}
+
+export function overlayToday(daily,raw,now=new Date(Date.now()+28800000).toISOString().slice(0,19).replace('T',' ')){
+  if(!raw)return daily
+  const {stamp,rows}=JSON.parse(raw)
+  const day=now.slice(0,10)
+  if(typeof stamp!=='string'||!stamp.startsWith(day+' ')||stamp<=daily.stamp||stamp>now)return daily
+  check(/^\d{4}-\d\d-\d\d ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(stamp))
+  check(rows.length===4&&rows[0].length===1&&rows.every(set=>set.every(row=>row[0]===day)))
+  const sets=rows.map((set,i)=>[['日期',['点击次数','国家或地区定位编号','设备','转化操作'][i]],...set])
+  const db=decodeAds(sets,rows.map(set=>set.length),day)
+  return {db:{...daily.db,[day]:db[day]},stamp}
 }
 
 function demo(){
