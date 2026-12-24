@@ -300,7 +300,7 @@ function donut(parts, centerLabel) {
 function barChart(items, color, unit = "") {
   // items: [{label,value}]
   if (!items.length) return `<p class="hint">待接入</p>`;
-  const W = 920, H = 340, pl = 118, pr = 16, pt = 26, pb = 36;
+  const W = 920, H = 340, pl = 150, pr = 16, pt = 26, pb = 36;
   const max = Math.max(...items.map((x) => Number(x.value) || 0)) * 1.18 || 1;
   const bw = (W - pl - pr) / items.length;
   let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
@@ -719,7 +719,7 @@ section{scroll-margin-top:24px;margin-bottom:34px}
 .layout{flex-direction:column}
 .side{width:100%;flex:none;height:auto;position:sticky;top:0;z-index:10;padding:12px 14px;flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid #f0e9df}
 .brand{display:none}.top h1{color:#e8762c}
-.nav{display:flex;flex-direction:row;gap:2px;background:#f5f0e8;border-radius:999px;padding:4px;flex:1}.nav a{padding:7px 13px;white-space:nowrap;font-size:14px;border-radius:999px}.nav a.active{background:#e8762c;color:#fff}
+.nav{display:flex;flex-direction:row;gap:2px;background:#f5f0e8;border-radius:999px;padding:4px;flex:1}.nav a{flex:1;padding:7px 4px;white-space:nowrap;font-size:14px;border-radius:999px;text-align:center}.nav a.active{background:#e8762c;color:#fff}
 .side .foot{display:none}
 .main{padding:18px 14px 36px}
 .status{margin-left:0;width:100%}
@@ -727,7 +727,7 @@ section{scroll-margin-top:24px;margin-bottom:34px}
 .card{padding:16px}.card .num{font-size:26px}.card .label{font-size:13px}.card .delta{font-size:12px}
 .report-table{font-size:13px;table-layout:fixed;width:100%}.report-table th,.report-table td{padding:10px 3px;white-space:normal;word-break:break-all}
 .group-frame{padding:12px 12px 0}.geo-hero .num{font-size:52px}
-.range{margin-left:0;flex-wrap:nowrap;gap:4px;width:100%}
+.range{margin-left:0;flex-wrap:wrap;gap:4px;width:100%}#custom-toggle{flex:0 0 auto;padding:6px 14px}
 .range button{flex:1 1 0;padding:6px 2px;font-size:12px;text-align:center}
 .custom-row{flex-wrap:wrap;gap:6px}.custom-row label{display:flex;align-items:center;gap:4px;flex:1 1 0;min-width:0;white-space:nowrap}.custom-row input[type=date]{min-width:0;width:0;flex:1 1 0;padding:6px 4px;font-size:12px}.custom-row button{flex:0 0 auto;padding:7px 16px}.custom-row .hint2{flex-basis:100%}
 .panel{padding:20px}
@@ -778,8 +778,8 @@ ${adsSection}
 <button data-range="monthToDate">本月至今</button><button data-range="28" class="active">近 28 天</button><button data-range="lastMonth">上个月</button><button data-range="90">近 90 天</button><button data-range="180">近半年</button><button id="custom-toggle" type="button">自定义</button>
 </div></div>
 <div class="custom-row" id="custom-row" style="display:none">
-<label>开始 <input type="date" id="custom-start" min="${iso(START480)}" max="${iso(END)}" value="${iso(START28)}"></label>
-<label>结束 <input type="date" id="custom-end" min="${iso(START480)}" max="${iso(END)}" value="${iso(END)}"></label>
+<label><input type="date" id="custom-start" min="${iso(START480)}" max="${iso(END)}" value="${iso(START28)}"></label>
+<span style="flex:0 0 auto;color:#8a7f6f">至</span><label><input type="date" id="custom-end" min="${iso(START480)}" max="${iso(END)}" value="${iso(END)}"></label>
 <button id="custom-btn" type="button">对比</button>
 <span class="hint2">可选 2026 年 4 月 1 日起任意日期</span>
 <span class="err" id="custom-err"></span>
