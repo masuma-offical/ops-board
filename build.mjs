@@ -718,18 +718,18 @@ section{scroll-margin-top:24px;margin-bottom:34px}
 @media(max-width:720px){
 .layout{flex-direction:column}
 .side{width:100%;flex:none;height:auto;position:sticky;top:0;z-index:10;padding:12px 14px;flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid #f0e9df}
-.brand{padding:0 8px 0 2px;flex:0 0 auto}.brand .name{font-size:16px;letter-spacing:1px}.brand .sub{display:none}
-.nav{display:flex;flex-direction:row;gap:2px;background:#f5f0e8;border-radius:999px;padding:4px}.nav a{padding:7px 13px;white-space:nowrap;font-size:14px;border-radius:999px}.nav a.active{background:#e8762c;color:#fff}
+.brand{display:none}.top h1{color:#e8762c}
+.nav{display:flex;flex-direction:row;gap:2px;background:#f5f0e8;border-radius:999px;padding:4px;flex:1}.nav a{padding:7px 13px;white-space:nowrap;font-size:14px;border-radius:999px}.nav a.active{background:#e8762c;color:#fff}
 .side .foot{display:none}
 .main{padding:18px 14px 36px}
 .status{margin-left:0;width:100%}
 .cards,.cards.two,.cards.three{grid-template-columns:repeat(2,1fr);gap:10px}
 .card{padding:16px}.card .num{font-size:26px}.card .label{font-size:13px}.card .delta{font-size:12px}
-.report-table{font-size:14px}.report-table th,.report-table td{padding:12px 8px}
+.report-table{font-size:13px;table-layout:fixed;width:100%}.report-table th,.report-table td{padding:10px 3px;white-space:normal;word-break:break-all}
 .group-frame{padding:12px 12px 0}.geo-hero .num{font-size:52px}
-.range{margin-left:0;flex-wrap:nowrap;gap:4px;overflow-x:auto}
-.range button{padding:6px 9px;font-size:13px}
-.custom-row{flex-wrap:wrap;gap:6px}.custom-row label{display:flex;align-items:center;gap:4px;flex:1 1 0;min-width:0;white-space:nowrap}.custom-row input[type=date]{min-width:0;flex:1 1 0;padding:6px 6px;font-size:13px}.custom-row button{flex:0 0 auto;padding:7px 16px}.custom-row .hint2{flex-basis:100%}
+.range{margin-left:0;flex-wrap:nowrap;gap:4px;width:100%}
+.range button{flex:1 1 0;padding:6px 2px;font-size:12px;text-align:center}
+.custom-row{flex-wrap:wrap;gap:6px}.custom-row label{display:flex;align-items:center;gap:4px;flex:1 1 0;min-width:0;white-space:nowrap}.custom-row input[type=date]{min-width:0;width:0;flex:1 1 0;padding:6px 4px;font-size:12px}.custom-row button{flex:0 0 auto;padding:7px 16px}.custom-row .hint2{flex-basis:100%}
 .panel{padding:20px}
 details.panel summary{padding:20px}
 details .body{padding:0 20px 20px}
