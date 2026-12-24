@@ -300,14 +300,13 @@ function donut(parts, centerLabel) {
 function barChart(items, color, unit = "") {
   // items: [{label,value}]
   if (!items.length) return `<p class="hint">待接入</p>`;
-  const W = 920, H = 340, pl = 150, pr = 16, pt = 26, pb = 36;
+  const W = 920, H = 340, pl = 30, pr = 16, pt = 26, pb = 36;
   const max = Math.max(...items.map((x) => Number(x.value) || 0)) * 1.18 || 1;
   const bw = (W - pl - pr) / items.length;
   let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
   for (let i = 0; i <= 3; i++) {
     const v = max * i / 3, y = pt + (H - pt - pb) * (1 - i / 3);
-    s += `<line x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}" stroke="#f0ece3"/>` +
-      `<text x="${pl - 8}" y="${y + 5}" font-size="20" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
+    s += `<line x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}" stroke="#f0ece3"/>`;
   }
   items.forEach((x, i) => {
     const v = Number(x.value) || 0, h = (H - pt - pb) * v / max;
