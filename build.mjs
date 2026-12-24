@@ -312,8 +312,8 @@ function barChart(items, color, unit = "") {
     const v = Number(x.value) || 0, h = (H - pt - pb) * v / max;
     const bx = pl + i * bw + bw * 0.22, by = H - pb - h;
     s += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(bw * 0.56).toFixed(1)}" height="${h.toFixed(1)}" rx="6" fill="${color}"><title>${esc(x.label)} ${fmt(v)}${unit}</title></rect>` +
-      `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${(by - 8).toFixed(1)}" font-size="21" font-weight="700" fill="#2b2f36" text-anchor="middle">${fmt(v)}</text>` +
-      `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${H - 12}" font-size="20" fill="#9aa2ae" text-anchor="middle">${esc(x.label)}</text>`;
+      `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${(by - 8).toFixed(1)}" font-size="15" font-weight="700" fill="#2b2f36" text-anchor="middle">${fmt(v)}</text>` +
+      `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${H - 12}" font-size="14" fill="#9aa2ae" text-anchor="middle">${esc(x.label)}</text>`;
   });
   return s + "</svg>";
 }
@@ -330,14 +330,14 @@ function sparkLine(items, color) {
   for (let i = 0; i <= 3; i++) {
     const v = mn + (mx - mn) * i / 3, y = Y(v);
     s += `<line x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}" stroke="#f0ece3"/>` +
-      `<text x="${pl - 8}" y="${y + 5}" font-size="20" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
+      `<text x="${pl - 8}" y="${y + 5}" font-size="14" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
   }
   const pts = items.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(vals[i]).toFixed(1)}`).join(" ");
   s += `<path d="${pts} L${X(items.length - 1)} ${H - pb} L${X(0)} ${H - pb} Z" fill="${color}" opacity="0.09"/>`;
   s += `<path d="${pts}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
   items.forEach((x, i) => {
     s += `<circle cx="${X(i)}" cy="${Y(vals[i])}" r="5" fill="${color}"><title>${esc(x.label)} ${fmt(vals[i])}</title></circle>` +
-      `<text x="${X(i)}" y="${H - 10}" font-size="20" fill="#9aa2ae" text-anchor="middle">${esc(x.label)}</text>`;
+      `<text x="${X(i)}" y="${H - 10}" font-size="14" fill="#9aa2ae" text-anchor="middle">${esc(x.label)}</text>`;
   });
   return s + "</svg>";
 }
@@ -353,7 +353,7 @@ function kwHistoryChart(history) {
   for (let i = 0; i <= 3; i++) {
     const v = max * i / 3, y = Y(v);
     s += `<line x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}" stroke="#f0ece3"/>` +
-      `<text x="${pl - 8}" y="${y + 5}" font-size="20" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
+      `<text x="${pl - 8}" y="${y + 5}" font-size="14" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
   }
   for (const [field, color, name] of [["global", "#f07818", "全球"], ["us", "#2563eb", "英语市场"]]) {
     const pts = history.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(Number(x[field]) || 0).toFixed(1)}`).join(" ");
@@ -361,12 +361,12 @@ function kwHistoryChart(history) {
     history.forEach((x, i) => {
       const v = Number(x[field]) || 0;
       s += `<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="${color}"><title>${esc(x.month)} ${name} ${fmt(v)} 个</title></circle>` +
-        `<text x="${X(i) + (i === 0 ? 24 : 0)}" y="${Y(v) - 10}" font-size="20" font-weight="700" fill="${color}" text-anchor="middle">${fmt(v)}</text>`;
+        `<text x="${X(i) + (i === 0 ? 24 : 0)}" y="${Y(v) - 10}" font-size="15" font-weight="700" fill="${color}" text-anchor="middle">${fmt(v)}</text>`;
     });
   }
   history.forEach((x, i) => {
     const m = Number(String(x.month).slice(5, 7));
-    s += `<text x="${X(i)}" y="${H - 10}" font-size="20" fill="#5b636f" text-anchor="middle">${m}月</text>`;
+    s += `<text x="${X(i)}" y="${H - 10}" font-size="14" fill="#5b636f" text-anchor="middle">${m}月</text>`;
   });
   return s + "</svg>";
 }
@@ -567,8 +567,8 @@ ${coreRows}
       const bx = pl + i * bw + bw * 0.22, by = H - pb - h;
       const lab = (i === 0 || x.m === 1) ? x.y + "年" + x.m + "月" : x.m + "月";
       s += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(bw * 0.56).toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${color}"><title>${x.key} ${label} ${fmt(x[field])}</title></rect>` +
-        `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${(by - 8).toFixed(1)}" font-size="21" font-weight="700" fill="${color}" text-anchor="middle">${fmt(x[field])}</text>` +
-        `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${H - 12}" font-size="20" fill="#5b636f" text-anchor="middle">${lab}</text>`;
+        `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${(by - 8).toFixed(1)}" font-size="15" font-weight="700" fill="${color}" text-anchor="middle">${fmt(x[field])}</text>` +
+        `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${H - 12}" font-size="14" fill="#5b636f" text-anchor="middle">${lab}</text>`;
     });
     return s + "</svg>";
   };
