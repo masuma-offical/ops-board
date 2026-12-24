@@ -696,6 +696,13 @@ section{scroll-margin-top:24px;margin-bottom:34px}
 .section-head h2{font-size:23px;font-weight:800;letter-spacing:.5px}
 .section-head .hint{color:#a89c8c;font-size:14px}
 .section-head .freq{color:#4a4238;font-weight:800}
+#seo,#geo{font-size:14px}
+#seo .panel h2,#geo .panel h2{font-size:17px}
+#seo .section-head h2,#geo .section-head h2{font-size:19px}
+#seo .card .num,#geo .card .num{font-size:32px}
+#seo .report-table,#geo .report-table{font-size:15px}
+#seo .qlabel,#geo .qlabel{font-size:15px}
+#seo .qval,#geo .qval{font-size:14px}
 .cards.two{grid-template-columns:repeat(2,1fr)}
 .hero-card{background:linear-gradient(135deg,#f0832f,#e8762c);border-color:#e8762c;color:#fff}
 .hero-card .label{color:#ffe3cc}.hero-card .delta{color:#ffe3cc}
@@ -722,7 +729,7 @@ section{scroll-margin-top:24px;margin-bottom:34px}
 .main{padding:18px 14px 36px}
 .status{margin-left:0;width:100%}
 .cards,.cards.two,.cards.three{grid-template-columns:repeat(2,1fr);gap:10px}
-.card{padding:16px}.card .num{font-size:26px}.card .label{font-size:13px}.card .delta{font-size:12px}
+.card{padding:16px}.card .num,#seo .card .num,#geo .card .num{font-size:26px}.card .label{font-size:13px}.card .delta{font-size:12px}
 .report-table{font-size:13px;table-layout:fixed;width:100%}.report-table th,.report-table td{padding:10px 3px;white-space:normal;word-break:break-all}
 .group-frame{padding:12px 12px 0}.geo-hero .num{font-size:52px}
 .range{margin-left:0;flex-wrap:wrap;gap:4px;width:100%}#custom-toggle{flex:0 0 auto;padding:6px 14px}
