@@ -42,7 +42,7 @@ function shanghaiToday() {
   return new Date(Date.UTC(+p.year, +p.month - 1, +p.day));
 }
 const END = new Date(shanghaiToday().getTime() - 2 * DAY);
-const DATA_START = new Date(Date.UTC(2026, 3, 1)); // Lin: data from 2026-04
+const DATA_START = new Date(Date.UTC(2026, 5, 1)); // Lin: data from 2026-06
 const START480 = DATA_START;
 const DAYS = Math.floor((END.getTime() - DATA_START.getTime()) / DAY) + 1;
 const START28 = new Date(END.getTime() - 27 * DAY);
@@ -227,7 +227,7 @@ async function collect() {
   }
   // 有效访问按整月查询（去重），与月报口径一致；按天相加会重复计人
   const monthJobs = [];
-  for (let dt = new Date(Date.UTC(2026, 3, 1));
+  for (let dt = new Date(Date.UTC(2026, 5, 1));
        dt < new Date(Date.UTC(END.getUTCFullYear(), END.getUTCMonth(), 1));
        dt = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 1))) {
     const mStart = iso(dt);
@@ -344,7 +344,7 @@ function sparkLine(items, color) {
 function kwHistoryChart(history) {
   // history: [{month:"2026-04",global,us}] monthly keyword counts
   if (!history || history.length < 2) return "";
-  history = history.slice(-LINE_MONTHS);
+  history = history.filter((x) => String(x.month) >= "2026-06").slice(-LINE_MONTHS);
   const W = 920, H = 430, pl = 110, pr = 36, pt = 30, pb = 36;
   const max = Math.max(...history.map((x) => Math.max(Number(x.global) || 0, Number(x.us) || 0))) * 1.15 || 1;
   const X = (k) => pl + (W - pl - pr) * k / (history.length - 1);
@@ -540,7 +540,7 @@ ${coreRows}
 </table></div></div>`;
 
   // 每月数据：2026年4月起至上个完整自然月（每日数据按自然月求和）
-  const monthCount = (END.getUTCFullYear() - 2026) * 12 + END.getUTCMonth() - 3;
+  const monthCount = (END.getUTCFullYear() - 2026) * 12 + END.getUTCMonth() - 5;
   const months12 = Array.from({ length: monthCount }, (_, i) => {
     const mk = monthKey(monthCount - i);
     const dt = new Date(Date.UTC(END.getUTCFullYear(), END.getUTCMonth() - (monthCount - i), 1));
@@ -789,7 +789,7 @@ ${adsSection}
 <label><input type="date" id="custom-start" min="${iso(START480)}" max="${iso(END)}" value="${iso(START28)}"></label>
 <span style="flex:0 0 auto;color:#8a7f6f">至</span><label><input type="date" id="custom-end" min="${iso(START480)}" max="${iso(END)}" value="${iso(END)}"></label>
 <button id="custom-btn" type="button">对比</button>
-<span class="hint2">可选 2026 年 4 月 1 日起任意日期</span>
+<span class="hint2">可选 2026 年 6 月 1 日起任意日期</span>
 <span class="err" id="custom-err"></span>
 </div>
 <div class="cards" style="margin-bottom:0">
@@ -866,7 +866,7 @@ function renderCustom(){
   var i0=DATA.dates.indexOf(startEl.value);
   var i1=DATA.dates.indexOf(endEl.value);
   if(i0<0||i1<0||i0>i1){
-    errEl.textContent="日期不合法：请选择 2026 年 4 月 1 日起、且开始不晚于结束的日期";
+    errEl.textContent="日期不合法：请选择 2026 年 6 月 1 日起、且开始不晚于结束的日期";
     startEl.value=lastValid.start;endEl.value=lastValid.end;
     return;
   }
