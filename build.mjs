@@ -727,8 +727,8 @@ section{scroll-margin-top:24px;margin-bottom:34px}
 .card{padding:16px}.card .num{font-size:26px}.card .label{font-size:13px}.card .delta{font-size:12px}
 .report-table{font-size:14px}.report-table th,.report-table td{padding:12px 8px}
 .group-frame{padding:12px 12px 0}.geo-hero .num{font-size:52px}
-.range{margin-left:0}
-.range button{padding:6px 12px}
+.range{margin-left:0;flex-wrap:nowrap;gap:4px;overflow-x:auto}
+.range button{padding:6px 9px;font-size:13px}
 .panel{padding:20px}
 details.panel summary{padding:20px}
 details .body{padding:0 20px 20px}
