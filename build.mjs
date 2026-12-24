@@ -300,7 +300,7 @@ function donut(parts, centerLabel) {
 function barChart(items, color, unit = "") {
   // items: [{label,value}]
   if (!items.length) return `<p class="hint">待接入</p>`;
-  const W = 920, H = 260, pl = 56, pr = 16, pt = 26, pb = 36;
+  const W = 920, H = 340, pl = 118, pr = 16, pt = 26, pb = 36;
   const max = Math.max(...items.map((x) => Number(x.value) || 0)) * 1.18 || 1;
   const bw = (W - pl - pr) / items.length;
   let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
@@ -346,7 +346,7 @@ function kwHistoryChart(history) {
   // history: [{month:"2026-04",global,us}] monthly keyword counts
   if (!history || history.length < 2) return "";
   history = history.slice(-LINE_MONTHS);
-  const W = 920, H = 280, pl = 96, pr = 36, pt = 30, pb = 36;
+  const W = 920, H = 430, pl = 110, pr = 36, pt = 30, pb = 36;
   const max = Math.max(...history.map((x) => Math.max(Number(x.global) || 0, Number(x.us) || 0))) * 1.15 || 1;
   const X = (k) => pl + (W - pl - pr) * k / (history.length - 1);
   const Y = (v) => pt + (H - pt - pb) * (1 - v / max);
@@ -485,7 +485,7 @@ ${ads?.monthly?.length
 <div class="hint">平台月报只有当月新增上词，累计为逐月累加；12 月为平台累计数</div>
 <div class="twrap"><table class="report-table">
 <tr><th>时间</th><th>新增上词</th><th>累计上词</th></tr>
-${[...geo.history].reverse().slice(0, TABLE_ROWS).map((x) => `<tr><td>${esc(x.label)}</td><td>${x.value != null ? `<span class="report-num">${fmt(x.value)}</span> 条` : "—"}</td><td><span class="report-num">${fmt(x.cumulative)}</span> 条</td></tr>`).join("\n")}
+${[...geo.history].reverse().slice(0, TABLE_ROWS).map((x) => `<tr><td>${esc(x.label).replace('（','<br>（')}</td><td>${x.value != null ? `<span class="report-num">${fmt(x.value)}</span> 条` : "—"}</td><td><span class="report-num">${fmt(x.cumulative)}</span> 条</td></tr>`).join("\n")}
 </table></div></div>` : "";
   const geoPlatforms = geo?.platformDist?.length ? `
 <div class="panel"><h2>各平台上词分布</h2>
@@ -575,7 +575,7 @@ ${coreRows}
     return s + "</svg>";
   };
   const monthlyPanel = `<div class="panel"><h2>每月数据</h2>
-<div class="range" id="monthly-toggle" style="margin:14px 0 6px;width:fit-content">
+<div class="range" id="monthly-toggle" style="margin:14px 0 22px;width:fit-content">
 <button data-monthly="impressions" class="active">曝光次数</button><button data-monthly="clicks">点击次数</button><button data-monthly="sessions">访问次数</button><button data-monthly="users">有效访问次数</button>
 </div>
 <div id="monthly-impressions">${monthChart("impressions", "曝光", "#f07818")}</div>
@@ -775,9 +775,9 @@ ${adsSection}
 <div class="range-row">
 <span class="period" id="period-label"></span>
 <div class="range" id="range">
-<button data-range="monthToDate">本月至今</button><button data-range="28" class="active">近 28 天</button><button data-range="lastMonth">上个月</button><button data-range="90">近 90 天</button><button data-range="180">近半年</button>
+<button data-range="monthToDate">本月至今</button><button data-range="28" class="active">近 28 天</button><button data-range="lastMonth">上个月</button><button data-range="90">近 90 天</button><button data-range="180">近半年</button><button id="custom-toggle" type="button">自定义</button>
 </div></div>
-<div class="custom-row">
+<div class="custom-row" id="custom-row" style="display:none">
 <label>开始 <input type="date" id="custom-start" min="${iso(START480)}" max="${iso(END)}" value="${iso(START28)}"></label>
 <label>结束 <input type="date" id="custom-end" min="${iso(START480)}" max="${iso(END)}" value="${iso(END)}"></label>
 <button id="custom-btn" type="button">对比</button>
@@ -871,7 +871,13 @@ function renderCustom(){
   document.getElementById("period-label").textContent=
     DATA.dates[i0]+" 至 "+DATA.dates[i1];
 }
-var btns=document.querySelectorAll("#range button");
+var btns=document.querySelectorAll("#range button[data-range]");
+document.getElementById("custom-toggle").addEventListener("click",function(){
+  var r=document.getElementById("custom-row");
+  var open=r.style.display!=="none";
+  r.style.display=open?"none":"flex";
+  this.classList.toggle("active",!open);
+});
 btns.forEach(function(b){
   b.addEventListener("click",function(){
     btns.forEach(function(x){x.classList.remove("active");});
