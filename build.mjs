@@ -723,8 +723,11 @@ section{scroll-margin-top:24px;margin-bottom:34px}
 .side .foot{display:none}
 .main{padding:18px 14px 36px}
 .status{margin-left:0;width:100%}
-.cards,.cards.two,.cards.three{grid-template-columns:1fr}
-.card .num{font-size:38px}.geo-hero .num{font-size:52px}
+.cards,.cards.two,.cards.three{grid-template-columns:repeat(2,1fr);gap:10px}
+.card{padding:16px}.card .num{font-size:26px}.card .label{font-size:13px}.card .delta{font-size:12px}
+.chart{min-width:560px}.panel{overflow-x:auto}
+.report-table{font-size:14px}.report-table th,.report-table td{padding:12px 8px}
+.group-frame{padding:12px 12px 0}.geo-hero .num{font-size:52px}
 .range{margin-left:0}
 .range button{padding:9px 16px}
 .panel{padding:20px}
