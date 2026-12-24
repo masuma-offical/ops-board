@@ -729,6 +729,7 @@ section{scroll-margin-top:24px;margin-bottom:34px}
 .group-frame{padding:12px 12px 0}.geo-hero .num{font-size:52px}
 .range{margin-left:0;flex-wrap:nowrap;gap:4px;overflow-x:auto}
 .range button{padding:6px 9px;font-size:13px}
+.custom-row{flex-wrap:wrap;gap:6px}.custom-row label{display:flex;align-items:center;gap:4px;flex:1 1 0;min-width:0;white-space:nowrap}.custom-row input[type=date]{min-width:0;flex:1 1 0;padding:6px 6px;font-size:13px}.custom-row button{flex:0 0 auto;padding:7px 16px}.custom-row .hint2{flex-basis:100%}
 .panel{padding:20px}
 details.panel summary{padding:20px}
 details .body{padding:0 20px 20px}
