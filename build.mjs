@@ -719,7 +719,7 @@ section{scroll-margin-top:24px;margin-bottom:34px}
 .layout{flex-direction:column}
 .side{width:100%;flex:none;height:auto;position:sticky;top:0;z-index:10;padding:12px 14px;flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid #f0e9df}
 .brand{padding:0 10px 0 2px;flex:0 0 auto}.brand .name{font-size:18px}.brand .sub{display:none}
-.nav{display:flex;gap:4px}.nav a{padding:8px 12px;white-space:nowrap;font-size:15px}
+.nav{display:flex;flex-direction:row;gap:4px}.nav a{padding:8px 12px;white-space:nowrap;font-size:15px}
 .side .foot{display:none}
 .main{padding:18px 14px 36px}
 .status{margin-left:0;width:100%}
