@@ -627,14 +627,14 @@ a{color:inherit;text-decoration:none}
 .status{margin-left:auto;color:#a89c8c;font-size:13px}
 .range-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 0 14px}
 .range-row .period{color:#a89c8c;font-size:14px}
-.range{margin-left:auto;display:flex;background:#f5f0e8;border-radius:999px;padding:4px}
-.range button{border:0;background:transparent;padding:9px 22px;border-radius:999px;font-size:15px;color:#8a7f6f;cursor:pointer;transition:background .15s,color .15s}
+.range{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.range button{border:1px solid #e5ddd0;background:#fff;padding:6px 14px;border-radius:8px;font-size:14px;color:#4a4238;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
 .range button:hover{color:#26221d}
-.range button.active{background:#fff;color:#d96a1e;font-weight:700;box-shadow:0 1px 6px rgba(120,80,40,.14)}
-.custom-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px}
-.custom-row label{color:#8a7f6f;font-size:15px}
-.custom-row input[type=date]{font:inherit;font-size:15px;padding:9px 12px;border:1px solid #ece3d5;border-radius:12px;background:#fff;color:#26221d}
-.custom-row button{border:0;background:#e8762c;color:#fff;font-size:15px;font-weight:700;padding:10px 28px;border-radius:999px;cursor:pointer}
+.range button.active{background:#1f2a44;border-color:#1f2a44;color:#fff;font-weight:700}
+.custom-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.custom-row label{color:#8a7f6f;font-size:14px}
+.custom-row input[type=date]{font:inherit;font-size:14px;padding:6px 10px;border:1px solid #e5ddd0;border-radius:8px;background:#fff;color:#26221d}
+.custom-row button{border:0;background:#e8762c;color:#fff;font-size:14px;font-weight:700;padding:7px 20px;border-radius:8px;cursor:pointer}
 .custom-row button:hover{background:#d96a1e}
 .custom-row .hint2{color:#b3a893;font-size:13px}
 .custom-row .err{color:#d64545;font-size:14px;font-weight:600}
@@ -728,7 +728,7 @@ section{scroll-margin-top:24px;margin-bottom:34px}
 .report-table{font-size:14px}.report-table th,.report-table td{padding:12px 8px}
 .group-frame{padding:12px 12px 0}.geo-hero .num{font-size:52px}
 .range{margin-left:0}
-.range button{padding:9px 16px}
+.range button{padding:6px 12px}
 .panel{padding:20px}
 details.panel summary{padding:20px}
 details .body{padding:0 20px 20px}
