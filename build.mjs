@@ -554,14 +554,13 @@ ${coreRows}
   });
   const monthsBar = months12.slice(-BAR_MONTHS);
   const monthChart = (field, label, color) => {
-    const W = 920, H = 300, pl = 76, pr = 16, pt = 36, pb = 38;
+    const W = 920, H = 300, pl = 24, pr = 16, pt = 36, pb = 38;
     const max = Math.max(...monthsBar.map((x) => x[field])) * 1.18 || 1;
     const bw = (W - pl - pr) / monthsBar.length;
     let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
     for (let i = 0; i <= 4; i++) {
       const v = max * i / 4, y = pt + (H - pt - pb) * (1 - i / 4);
-      s += `<line x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}" stroke="#f0ece3"/>` +
-        `<text x="${pl - 8}" y="${y + 5}" font-size="20" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
+      s += `<line x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}" stroke="#f0ece3"/>`;
     }
     monthsBar.forEach((x, i) => {
       const h = (H - pt - pb) * x[field] / max;
