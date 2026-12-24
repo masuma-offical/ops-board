@@ -307,14 +307,14 @@ function barChart(items, color, unit = "") {
   for (let i = 0; i <= 3; i++) {
     const v = max * i / 3, y = pt + (H - pt - pb) * (1 - i / 3);
     s += `<line x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}" stroke="#f0ece3"/>` +
-      `<text x="${pl - 8}" y="${y + 5}" font-size="13" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
+      `<text x="${pl - 8}" y="${y + 5}" font-size="20" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
   }
   items.forEach((x, i) => {
     const v = Number(x.value) || 0, h = (H - pt - pb) * v / max;
     const bx = pl + i * bw + bw * 0.22, by = H - pb - h;
     s += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(bw * 0.56).toFixed(1)}" height="${h.toFixed(1)}" rx="6" fill="${color}"><title>${esc(x.label)} ${fmt(v)}${unit}</title></rect>` +
-      `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${(by - 8).toFixed(1)}" font-size="14" font-weight="700" fill="#2b2f36" text-anchor="middle">${fmt(v)}</text>` +
-      `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${H - 12}" font-size="13" fill="#9aa2ae" text-anchor="middle">${esc(x.label)}</text>`;
+      `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${(by - 8).toFixed(1)}" font-size="21" font-weight="700" fill="#2b2f36" text-anchor="middle">${fmt(v)}</text>` +
+      `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${H - 12}" font-size="20" fill="#9aa2ae" text-anchor="middle">${esc(x.label)}</text>`;
   });
   return s + "</svg>";
 }
@@ -331,14 +331,14 @@ function sparkLine(items, color) {
   for (let i = 0; i <= 3; i++) {
     const v = mn + (mx - mn) * i / 3, y = Y(v);
     s += `<line x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}" stroke="#f0ece3"/>` +
-      `<text x="${pl - 8}" y="${y + 5}" font-size="13" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
+      `<text x="${pl - 8}" y="${y + 5}" font-size="20" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
   }
   const pts = items.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(vals[i]).toFixed(1)}`).join(" ");
   s += `<path d="${pts} L${X(items.length - 1)} ${H - pb} L${X(0)} ${H - pb} Z" fill="${color}" opacity="0.09"/>`;
   s += `<path d="${pts}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
   items.forEach((x, i) => {
     s += `<circle cx="${X(i)}" cy="${Y(vals[i])}" r="5" fill="${color}"><title>${esc(x.label)} ${fmt(vals[i])}</title></circle>` +
-      `<text x="${X(i)}" y="${H - 10}" font-size="13" fill="#9aa2ae" text-anchor="middle">${esc(x.label)}</text>`;
+      `<text x="${X(i)}" y="${H - 10}" font-size="20" fill="#9aa2ae" text-anchor="middle">${esc(x.label)}</text>`;
   });
   return s + "</svg>";
 }
@@ -354,7 +354,7 @@ function kwHistoryChart(history) {
   for (let i = 0; i <= 3; i++) {
     const v = max * i / 3, y = Y(v);
     s += `<line x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}" stroke="#f0ece3"/>` +
-      `<text x="${pl - 8}" y="${y + 5}" font-size="13" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
+      `<text x="${pl - 8}" y="${y + 5}" font-size="20" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
   }
   for (const [field, color, name] of [["global", "#f07818", "全球"], ["us", "#2563eb", "英语市场"]]) {
     const pts = history.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(Number(x[field]) || 0).toFixed(1)}`).join(" ");
@@ -362,12 +362,12 @@ function kwHistoryChart(history) {
     history.forEach((x, i) => {
       const v = Number(x[field]) || 0;
       s += `<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="${color}"><title>${esc(x.month)} ${name} ${fmt(v)} 个</title></circle>` +
-        `<text x="${X(i) + (i === 0 ? 24 : 0)}" y="${Y(v) - 10}" font-size="13" font-weight="700" fill="${color}" text-anchor="middle">${fmt(v)}</text>`;
+        `<text x="${X(i) + (i === 0 ? 24 : 0)}" y="${Y(v) - 10}" font-size="20" font-weight="700" fill="${color}" text-anchor="middle">${fmt(v)}</text>`;
     });
   }
   history.forEach((x, i) => {
     const m = Number(String(x.month).slice(5, 7));
-    s += `<text x="${X(i)}" y="${H - 10}" font-size="13" fill="#5b636f" text-anchor="middle">${m}月</text>`;
+    s += `<text x="${X(i)}" y="${H - 10}" font-size="20" fill="#5b636f" text-anchor="middle">${m}月</text>`;
   });
   return s + "</svg>";
 }
@@ -562,15 +562,15 @@ ${coreRows}
     for (let i = 0; i <= 4; i++) {
       const v = max * i / 4, y = pt + (H - pt - pb) * (1 - i / 4);
       s += `<line x1="${pl}" y1="${y}" x2="${W - pr}" y2="${y}" stroke="#f0ece3"/>` +
-        `<text x="${pl - 8}" y="${y + 5}" font-size="13" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
+        `<text x="${pl - 8}" y="${y + 5}" font-size="20" fill="#9aa2ae" text-anchor="end">${fmt(v)}</text>`;
     }
     monthsBar.forEach((x, i) => {
       const h = (H - pt - pb) * x[field] / max;
       const bx = pl + i * bw + bw * 0.22, by = H - pb - h;
       const lab = (i === 0 || x.m === 1) ? x.y + "年" + x.m + "月" : x.m + "月";
       s += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(bw * 0.56).toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${color}"><title>${x.key} ${label} ${fmt(x[field])}</title></rect>` +
-        `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${(by - 8).toFixed(1)}" font-size="14" font-weight="700" fill="${color}" text-anchor="middle">${fmt(x[field])}</text>` +
-        `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${H - 12}" font-size="13" fill="#5b636f" text-anchor="middle">${lab}</text>`;
+        `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${(by - 8).toFixed(1)}" font-size="21" font-weight="700" fill="${color}" text-anchor="middle">${fmt(x[field])}</text>` +
+        `<text x="${(bx + bw * 0.28).toFixed(1)}" y="${H - 12}" font-size="20" fill="#5b636f" text-anchor="middle">${lab}</text>`;
     });
     return s + "</svg>";
   };
@@ -718,14 +718,13 @@ section{scroll-margin-top:24px;margin-bottom:34px}
 @media(max-width:720px){
 .layout{flex-direction:column}
 .side{width:100%;flex:none;height:auto;position:sticky;top:0;z-index:10;padding:12px 14px;flex-direction:row;align-items:center;overflow-x:auto;border-right:0;border-bottom:1px solid #f0e9df}
-.brand{padding:0 10px 0 2px;flex:0 0 auto}.brand .name{font-size:18px}.brand .sub{display:none}
-.nav{display:flex;flex-direction:row;gap:4px}.nav a{padding:8px 12px;white-space:nowrap;font-size:15px}
+.brand{padding:0 8px 0 2px;flex:0 0 auto}.brand .name{font-size:16px;letter-spacing:1px}.brand .sub{display:none}
+.nav{display:flex;flex-direction:row;gap:2px;background:#f5f0e8;border-radius:999px;padding:4px}.nav a{padding:7px 13px;white-space:nowrap;font-size:14px;border-radius:999px}.nav a.active{background:#e8762c;color:#fff}
 .side .foot{display:none}
 .main{padding:18px 14px 36px}
 .status{margin-left:0;width:100%}
 .cards,.cards.two,.cards.three{grid-template-columns:repeat(2,1fr);gap:10px}
 .card{padding:16px}.card .num{font-size:26px}.card .label{font-size:13px}.card .delta{font-size:12px}
-.chart{min-width:560px}.panel{overflow-x:auto}
 .report-table{font-size:14px}.report-table th,.report-table td{padding:12px 8px}
 .group-frame{padding:12px 12px 0}.geo-hero .num{font-size:52px}
 .range{margin-left:0}
@@ -843,7 +842,7 @@ function renderRange(n){
   document.getElementById("custom-err").textContent="";
   if(t.start){
     document.getElementById("period-label").textContent=
-      t.start+" 至 "+t.end+"，对比 "+t.prevStart+" 至 "+t.prevEnd;
+      t.start+" 至 "+t.end;
   }else{
     var i1=DATA.dates.length-1,i0=i1-n+1;
     document.getElementById("period-label").textContent=
@@ -869,9 +868,7 @@ function renderCustom(){
   showCards(t.cur,t.prev);
   document.getElementById("note-users").textContent="自定义周期为日数据合计";
   document.getElementById("period-label").textContent=
-    DATA.dates[i0]+" 至 "+DATA.dates[i1]+"（共 "+t.len+" 天）"+
-    (t.prev?"，对比前一周期 "+DATA.dates[i0-t.len]+" 至 "+DATA.dates[i0-1]
-           :"，前一周期超出可选范围，无对比");
+    DATA.dates[i0]+" 至 "+DATA.dates[i1];
 }
 var btns=document.querySelectorAll("#range button");
 btns.forEach(function(b){
